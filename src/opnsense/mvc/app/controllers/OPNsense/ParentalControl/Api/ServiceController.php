@@ -42,10 +42,12 @@ class ServiceController extends ApiControllerBase
                 'uuid' => $uuid,
                 'name' => (string)$group->name,
                 'enabled' => $enabled,
+                'kind' => (string)$group->kind,
                 'state' => $info['state'] ?? 'unknown',
                 'limit' => isset($info['limit']) ? (int)round($info['limit']) : null,
                 'extra' => (int)round($info['extra'] ?? 0),
                 'override' => $info['override'] ?? null,
+                'grace' => $info['grace'] ?? null,
                 'history' => $history,
             ];
         }
@@ -81,6 +83,23 @@ class ServiceController extends ApiControllerBase
             return ['status' => 'failed', 'message' => gettext('Invalid input.')];
         }
         $response = trim((new Backend())->configdpRun('parentalcontrol addtime', [$uuid, (string)$minutes]));
+        return ['status' => $response === 'OK' ? 'ok' : 'failed', 'message' => $response];
+    }
+
+    /**
+     * Let a group stay online during a bedtime for N more minutes. POST: group=<uuid>, minutes=1..720
+     */
+    public function extendBedtimeAction()
+    {
+        if (!$this->request->isPost()) {
+            return ['status' => 'failed'];
+        }
+        $uuid = (string)$this->request->getPost('group', 'string', '');
+        $minutes = (int)$this->request->getPost('minutes', 'int', 0);
+        if (!$this->groupExists($uuid) || $minutes < 1 || $minutes > 720) {
+            return ['status' => 'failed', 'message' => gettext('Invalid input.')];
+        }
+        $response = trim((new Backend())->configdpRun('parentalcontrol extendbedtime', [$uuid, (string)$minutes]));
         return ['status' => $response === 'OK' ? 'ok' : 'failed', 'message' => $response];
     }
 

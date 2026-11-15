@@ -14,7 +14,9 @@ time, DNS enforcement and website profiles with SafeSearch.
 | Flexible bedtime schedules per day/week, one schedule for several groups | done |
 | Daily device time per group (simultaneous use counts once), per weekday, one rule for several groups | done |
 | Block a group for the rest of the day, open it for the whole day, reset the counters of today | done |
-| Block page ("time is up" / bedtime / blocked by a parent) with requests for extra time (one per period), approval in the GUI, notification through ntfy or webhook | done |
+| IoT groups: devices that get no internet access at all, while the local network stays reachable | done |
+| Block page ("time is up" / bedtime / blocked by a parent) in the language of the browser, with requests for extra time or to stay online longer during a bedtime (one per period), approval in the GUI, notification through ntfy or webhook | done |
+| Parent can extend a bedtime by 15/30/60 minutes from the overview | done |
 | DNS enforcement: all port 53 traffic (also hard-coded 8.8.8.8 and the like) is sent to your DNS filter; DoT and well-known DoH resolvers are blocked | done |
 | Website profiles per age: SafeSearch, adult filter, categories, own domains | done (AdGuard Home) |
 | Filter backends: AdGuard Home (full), Unbound on this firewall (SafeSearch, categories, own domains; no external DNS filter needed), Pi-hole v6 (groups and own domains, experimental) | done |
@@ -42,8 +44,10 @@ Under **Services > Parental Control**:
   that only listens on 127.0.0.1/::1. This also triggers the captive portal detection of Android, iOS and
   Windows. Everything else is rejected. If pf cannot load the redirect rules, the daemon falls back to
   blocking only, and logs why.
-* Requests for extra time: when the time is up, a child can ask for 15/30/60 minutes (at most one request per
-  configurable period). The parent approves or rejects in the OPNsense GUI (behind the login) and is notified
+* Requests: when the time is up, a child can ask for 15/30/60 minutes of extra device time; during a bedtime it can
+  ask to stay online 15/30/60 minutes longer (at most one request per configurable period, for both). An approved
+  bedtime request opens a window of that length from the moment of approval; it adds no device time, a used-up
+  budget still blocks, and a parent can also extend a bedtime from the Actions menu (extensions add up). The parent approves or rejects in the OPNsense GUI (behind the login) and is notified
   through ntfy or a webhook.
 * DNS enforcement: on the selected interfaces (never WAN!) all DNS traffic is redirected to the first DNS
   server you enter; that server itself is excluded. If it is in the same subnet as the clients, the daemon adds
@@ -51,6 +55,17 @@ Under **Services > Parental Control**:
   address for redirected queries; clients that use it through DHCP keep their own address).
   Devices in a group with a profile may not use their own DNS server at all (default), so the profile cannot
   be bypassed.
+
+### IoT groups
+
+A group with the type **IoT (no internet access)** is blocked from the internet permanently, for as long as the plugin
+is enabled. The devices of the group are tracked like any other group (by MAC address), but the rule is different:
+they may only reach local destinations (private, link-local, unique-local and multicast addresses), so a hub or Home
+Assistant on your network keeps working while cloud access, updates and telemetry stop. Packets are dropped silently.
+Bedtimes, time budgets, requests, day controls, the block page and website profiles do not apply to IoT groups.
+Limitations: IPv6 global addresses count as internet (also on your own LAN), and so does the 100.64.0.0/10 range;
+a device that needs the cloud to work stops working, as intended; names resolve through your local DNS server (with
+DNS enforcement also for hard-coded external DNS servers).
 
 ### Filter backends
 
@@ -89,10 +104,11 @@ register it in `pc_backends.py` and add it as an option to the model.
 
 * Devices with a random (private) MAC address must use a fixed address for your network.
 * A new IPv6 privacy address is only blocked at the next check (10 seconds by default).
-* HTTPS sites cannot be redirected without certificate errors: the browser shows a connection error. The block
-  page appears for http:// addresses and through the automatic captive portal check.
-* Most used apps and the app names use the AdGuard service list, or the small built-in catalogue (`pc_catalog.py`) for
-  Pi-hole. Unbound has no query log.
+* HTTPS sites cannot show the block page, by design. A browser requires a TLS handshake with a valid certificate
+  for the site first, and never shows a plain HTTP reply on an HTTPS connection. Serving the page anyway would need
+  a certificate warning that children learn to click away, so HTTPS connections of blocked devices are simply
+  rejected and the browser shows a clear connection error. The block page appears for http:// addresses and through
+  the automatic captive portal check of Android, iOS, Windows and macOS.
 * The firewall only sees network traffic, not screen time; the threshold and grace period are approximations.
 * Gambling has no category (AdGuard has no service for it): use "extra blocked domains" or a blocklist.
 * The backend password is stored in the OPNsense configuration; use a dedicated user or app password.

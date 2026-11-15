@@ -71,6 +71,14 @@ msgid "Another part of the configuration is invalid (%s): %s"
 msgstr ""
 
 #: src/opnsense/mvc/app/controllers/OPNsense/ParentalControl/Api/SettingsController.php
+msgid "IoT (no internet)"
+msgstr ""
+
+#: src/opnsense/mvc/app/controllers/OPNsense/ParentalControl/Api/SettingsController.php
+msgid "Standard"
+msgstr ""
+
+#: src/opnsense/mvc/app/controllers/OPNsense/ParentalControl/Api/SettingsController.php
 msgid "The group still contains devices."
 msgstr ""
 
@@ -164,6 +172,14 @@ msgstr ""
 
 #: src/opnsense/mvc/app/controllers/OPNsense/ParentalControl/forms/dialogDevice.xml src/opnsense/mvc/app/views/OPNsense/ParentalControl/administration.volt src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
 msgid "Group"
+msgstr ""
+
+#: src/opnsense/mvc/app/controllers/OPNsense/ParentalControl/forms/dialogGroup.xml
+msgid "Group type"
+msgstr ""
+
+#: src/opnsense/mvc/app/controllers/OPNsense/ParentalControl/forms/dialogGroup.xml
+msgid "IoT groups have no internet access at all, but the devices can still reach your local network (for example a hub or Home Assistant). Bedtimes, time budgets, requests and website profiles do not apply to IoT groups."
 msgstr ""
 
 #: src/opnsense/mvc/app/controllers/OPNsense/ParentalControl/forms/dialogGroup.xml src/opnsense/mvc/app/views/OPNsense/ParentalControl/administration.volt
@@ -276,6 +292,14 @@ msgstr ""
 
 #: src/opnsense/mvc/app/controllers/OPNsense/ParentalControl/forms/general.xml
 msgid "Allow requests for extra time"
+msgstr ""
+
+#: src/opnsense/mvc/app/controllers/OPNsense/ParentalControl/forms/general.xml
+msgid "Allow requests during bedtime"
+msgstr ""
+
+#: src/opnsense/mvc/app/controllers/OPNsense/ParentalControl/forms/general.xml
+msgid "A child can also ask to stay online a little longer during a bedtime. The parent decides in the overview."
 msgstr ""
 
 #: src/opnsense/mvc/app/controllers/OPNsense/ParentalControl/forms/general.xml
@@ -559,6 +583,14 @@ msgid "Redirect to the DNS server"
 msgstr ""
 
 #: src/opnsense/mvc/app/models/OPNsense/ParentalControl/ParentalControl.xml
+msgid "Standard (parental control)"
+msgstr ""
+
+#: src/opnsense/mvc/app/models/OPNsense/ParentalControl/ParentalControl.xml
+msgid "IoT (no internet access)"
+msgstr ""
+
+#: src/opnsense/mvc/app/models/OPNsense/ParentalControl/ParentalControl.xml
 msgid "Chat and messaging"
 msgstr ""
 
@@ -699,6 +731,10 @@ msgid "Tests use the saved settings: save first."
 msgstr ""
 
 #: src/opnsense/mvc/app/views/OPNsense/ParentalControl/administration.volt
+msgid "Type"
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/administration.volt
 msgid "Commands"
 msgstr ""
 
@@ -807,6 +843,10 @@ msgid "Disabled"
 msgstr ""
 
 #: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
+msgid "No internet (IoT)"
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
 msgid "Open all day"
 msgstr ""
 
@@ -840,6 +880,30 @@ msgstr ""
 
 #: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
 msgid "Add %d minutes"
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
+msgid "Extend bedtime by %d minutes"
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
+msgid "Extra time"
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
+msgid "Stay online longer"
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
+msgid "Bedtime extended until %s"
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
+msgid "Asked to stay online %d minutes longer"
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
+msgid "Bedtime extended by %d minutes"
 msgstr ""
 
 #: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
@@ -1119,15 +1183,23 @@ msgid "This is a test notification."
 msgstr ""
 
 #: src/opnsense/scripts/OPNsense/ParentalControl/parentalcontrold.py
-msgid "%s asks for %d minutes of extra time (used %s of %s). Decide in Parental Control."
-msgstr ""
-
-#: src/opnsense/scripts/OPNsense/ParentalControl/parentalcontrold.py
 msgid "Request sent."
 msgstr ""
 
 #: src/opnsense/scripts/OPNsense/ParentalControl/parentalcontrold.py
+msgid "Request to stay online: %s"
+msgstr ""
+
+#: src/opnsense/scripts/OPNsense/ParentalControl/parentalcontrold.py
+msgid "%s asks to stay online %d minutes longer during bedtime. Decide in Parental Control."
+msgstr ""
+
+#: src/opnsense/scripts/OPNsense/ParentalControl/parentalcontrold.py
 msgid "Request for extra time: %s"
+msgstr ""
+
+#: src/opnsense/scripts/OPNsense/ParentalControl/parentalcontrold.py
+msgid "%s asks for %d minutes of extra time (used %s of %s). Decide in Parental Control."
 msgstr ""
 
 #: src/opnsense/scripts/OPNsense/ParentalControl/parentalcontrold.py
@@ -1139,7 +1211,7 @@ msgid "Invalid number of minutes."
 msgstr ""
 
 #: src/opnsense/scripts/OPNsense/ParentalControl/parentalcontrold.py
-msgid "You can only ask for extra time when your time is up."
+msgid "You can only ask for extra time when your time is up or it is bedtime."
 msgstr ""
 
 #: src/opnsense/scripts/OPNsense/ParentalControl/parentalcontrold.py src/opnsense/scripts/OPNsense/ParentalControl/pc_web.py
@@ -1267,15 +1339,19 @@ msgid "Device time is up"
 msgstr ""
 
 #: src/opnsense/scripts/OPNsense/ParentalControl/pc_web.py
+msgid "Would you like to stay online a little longer?"
+msgstr ""
+
+#: src/opnsense/scripts/OPNsense/ParentalControl/pc_web.py
+msgid "Would you like to ask for extra time?"
+msgstr ""
+
+#: src/opnsense/scripts/OPNsense/ParentalControl/pc_web.py
 msgid "Your request has been sent. Please wait for a parent to answer..."
 msgstr ""
 
 #: src/opnsense/scripts/OPNsense/ParentalControl/pc_web.py
 msgid "Your last request was rejected."
-msgstr ""
-
-#: src/opnsense/scripts/OPNsense/ParentalControl/pc_web.py
-msgid "Would you like to ask for extra time?"
 msgstr ""
 
 #: src/opnsense/scripts/OPNsense/ParentalControl/pc_web.py

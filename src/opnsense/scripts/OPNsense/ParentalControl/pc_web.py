@@ -56,6 +56,7 @@ def render_page(info, tr=None, locale=None, choices=()):
         until = esc(tr(' until %s') % info['until']) if info.get('until') else ''
         body = '<h1>%s &#127769;</h1><p>%s</p>' % (
             esc(tr('It is bedtime')), tr('Internet access for <b>%s</b> is switched off%s.') % (name, until))
+        body += _request_section(info, tr)
     elif reason == 'manual':
         title = tr('Internet switched off')
         body = '<h1>%s</h1><p>%s</p>' % (
@@ -83,7 +84,9 @@ def _request_section(info, tr):
     elif state == 'approved':
         out += '<p>%s</p>' % esc(tr('Your last request was approved.'))
     if info.get('can_request'):
-        out += '<p>%s</p>' % esc(tr('Would you like to ask for extra time?'))
+        question = (tr('Would you like to stay online a little longer?') if info.get('request_kind') == 'bedtime'
+                    else tr('Would you like to ask for extra time?'))
+        out += '<p>%s</p>' % esc(question)
         for minutes in info['minutes_options']:
             out += '<button type="button" onclick="ask(%d)">%s</button>' % (minutes, esc(tr('%d minutes') % minutes))
         out += '<div class="msg" id="msg"></div>'

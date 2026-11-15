@@ -54,6 +54,12 @@ msgstr "Zo"
 msgid "Another part of the configuration is invalid (%s): %s"
 msgstr "Een ander deel van de configuratie is ongeldig (%s): %s"
 
+msgid "IoT (no internet)"
+msgstr "IoT (geen internet)"
+
+msgid "Standard"
+msgstr "Standaard"
+
 msgid "The group still contains devices."
 msgstr "De groep bevat nog apparaten."
 
@@ -125,6 +131,12 @@ msgstr "Schakel privacy-/random-MAC uit voor dit netwerk op het apparaat, anders
 
 msgid "Group"
 msgstr "Groep"
+
+msgid "Group type"
+msgstr "Type groep"
+
+msgid "IoT groups have no internet access at all, but the devices can still reach your local network (for example a hub or Home Assistant). Bedtimes, time budgets, requests and website profiles do not apply to IoT groups."
+msgstr "IoT-groepen hebben helemaal geen internettoegang, maar de apparaten kunnen je lokale netwerk wel bereiken (bijvoorbeeld een hub of Home Assistant). Bedtijden, tijdbudgetten, verzoeken en websiteprofielen gelden niet voor IoT-groepen."
 
 msgid "Website profile"
 msgstr "Websiteprofiel"
@@ -209,6 +221,12 @@ msgstr "De pagina luistert alleen lokaal (127.0.0.1 en ::1) op deze poort. Je ho
 
 msgid "Allow requests for extra time"
 msgstr "Verzoeken om extra tijd toestaan"
+
+msgid "Allow requests during bedtime"
+msgstr "Verzoeken tijdens bedtijd toestaan"
+
+msgid "A child can also ask to stay online a little longer during a bedtime. The parent decides in the overview."
+msgstr "Een kind kan tijdens een bedtijd ook vragen om nog even online te blijven. De ouder beslist in het overzicht."
 
 msgid "Time between requests (minutes)"
 msgstr "Tijd tussen verzoeken (minuten)"
@@ -420,6 +438,12 @@ msgstr "Blokkeren (aanbevolen bij profielen)"
 msgid "Redirect to the DNS server"
 msgstr "Omleiden naar de DNS-server"
 
+msgid "Standard (parental control)"
+msgstr "Standaard (ouderlijk toezicht)"
+
+msgid "IoT (no internet access)"
+msgstr "IoT (geen internettoegang)"
+
 msgid "Chat and messaging"
 msgstr "Chat en berichten"
 
@@ -525,6 +549,9 @@ msgstr "Verbinding met filter-backend testen"
 msgid "Tests use the saved settings: save first."
 msgstr "Testen gebruikt de opgeslagen instellingen: sla eerst op."
 
+msgid "Type"
+msgstr "Type"
+
 msgid "Commands"
 msgstr "Acties"
 
@@ -606,6 +633,9 @@ msgstr "Geblokkeerd door een ouder"
 msgid "Disabled"
 msgstr "Uitgeschakeld"
 
+msgid "No internet (IoT)"
+msgstr "Geen internet (IoT)"
+
 msgid "Open all day"
 msgstr "Hele dag open"
 
@@ -632,6 +662,24 @@ msgstr "Nog geen groepen aangemaakt."
 
 msgid "Add %d minutes"
 msgstr "%d minuten toevoegen"
+
+msgid "Extend bedtime by %d minutes"
+msgstr "Bedtijd %d minuten verlengen"
+
+msgid "Extra time"
+msgstr "Extra tijd"
+
+msgid "Stay online longer"
+msgstr "Langer online blijven"
+
+msgid "Bedtime extended until %s"
+msgstr "Bedtijd verlengd tot %s"
+
+msgid "Asked to stay online %d minutes longer"
+msgstr "Gevraagd om %d minuten langer online te blijven"
+
+msgid "Bedtime extended by %d minutes"
+msgstr "Bedtijd %d minuten verlengd"
 
 msgid "Block for today"
 msgstr "Vandaag blokkeren"
@@ -840,14 +888,20 @@ msgstr "Het querylogboek kon niet worden gelezen: %s"
 msgid "This is a test notification."
 msgstr "Dit is een testmelding."
 
-msgid "%s asks for %d minutes of extra time (used %s of %s). Decide in Parental Control."
-msgstr "%s vraagt %d minuten extra tijd (verbruikt %s van %s). Beslis in Ouderlijk toezicht."
-
 msgid "Request sent."
 msgstr "Verzoek verstuurd."
 
+msgid "Request to stay online: %s"
+msgstr "Verzoek om online te blijven: %s"
+
+msgid "%s asks to stay online %d minutes longer during bedtime. Decide in Parental Control."
+msgstr "%s vraagt om %d minuten langer online te blijven tijdens bedtijd. Beslis in Ouderlijk toezicht."
+
 msgid "Request for extra time: %s"
 msgstr "Verzoek extra tijd: %s"
+
+msgid "%s asks for %d minutes of extra time (used %s of %s). Decide in Parental Control."
+msgstr "%s vraagt %d minuten extra tijd (verbruikt %s van %s). Beslis in Ouderlijk toezicht."
 
 msgid "tomorrow %s"
 msgstr "morgen %s"
@@ -855,8 +909,8 @@ msgstr "morgen %s"
 msgid "Invalid number of minutes."
 msgstr "Ongeldig aantal minuten."
 
-msgid "You can only ask for extra time when your time is up."
-msgstr "Je kunt alleen extra tijd vragen als je tijd op is."
+msgid "You can only ask for extra time when your time is up or it is bedtime."
+msgstr "Je kunt alleen extra tijd vragen als je tijd op is of het bedtijd is."
 
 msgid "Asking for extra time is disabled."
 msgstr "Extra tijd vragen is uitgeschakeld."
@@ -951,14 +1005,17 @@ msgstr "Internet uitgeschakeld"
 msgid "Device time is up"
 msgstr "Apparaattijd op"
 
+msgid "Would you like to stay online a little longer?"
+msgstr "Wil je nog even online blijven?"
+
+msgid "Would you like to ask for extra time?"
+msgstr "Wil je extra tijd vragen?"
+
 msgid "Your request has been sent. Please wait for a parent to answer..."
 msgstr "Je verzoek is verstuurd. Wacht tot een ouder antwoordt..."
 
 msgid "Your last request was rejected."
 msgstr "Je laatste verzoek is afgewezen."
-
-msgid "Would you like to ask for extra time?"
-msgstr "Wil je extra tijd vragen?"
 
 msgid "Sending failed, please try again later."
 msgstr "Versturen mislukt, probeer het later opnieuw."

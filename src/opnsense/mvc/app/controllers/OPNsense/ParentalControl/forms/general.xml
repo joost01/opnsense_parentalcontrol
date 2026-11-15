@@ -46,6 +46,12 @@
         <type>checkbox</type>
     </field>
     <field>
+        <id>general.request_bedtime_enabled</id>
+        <label>Allow requests during bedtime</label>
+        <type>checkbox</type>
+        <help>A child can also ask to stay online a little longer during a bedtime. The parent decides in the overview.</help>
+    </field>
+    <field>
         <id>general.request_cooldown</id>
         <label>Time between requests (minutes)</label>
         <type>text</type>

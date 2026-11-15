@@ -10,6 +10,12 @@
         <type>text</type>
     </field>
     <field>
+        <id>group.kind</id>
+        <label>Group type</label>
+        <type>dropdown</type>
+        <help>IoT groups have no internet access at all, but the devices can still reach your local network (for example a hub or Home Assistant). Bedtimes, time budgets, requests and website profiles do not apply to IoT groups.</help>
+    </field>
+    <field>
         <id>group.description</id>
         <label>Description</label>
         <type>text</type>

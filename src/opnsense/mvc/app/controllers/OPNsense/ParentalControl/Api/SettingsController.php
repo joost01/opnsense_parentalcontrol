@@ -127,9 +127,13 @@ class SettingsController extends ApiMutableModelControllerBase
 
     public function searchGroupAction()
     {
-        return $this->resolveProfiles(
-            $this->searchBase('groups.group', ['enabled', 'name', 'description', 'profile'], 'name')
+        $result = $this->resolveProfiles(
+            $this->searchBase('groups.group', ['enabled', 'name', 'kind', 'description', 'profile'], 'name')
         );
+        foreach ($result['rows'] as &$row) {
+            $row['kind'] = ($row['kind'] ?? '') === 'iot' ? gettext('IoT (no internet)') : gettext('Standard');
+        }
+        return $result;
     }
 
     public function getGroupAction($uuid = null)

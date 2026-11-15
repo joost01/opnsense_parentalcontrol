@@ -47,6 +47,9 @@ REQUESTS_FILE = '/var/db/parentalcontrol/requests.json'
 EVENTS_FILE = '/var/db/parentalcontrol/events.jsonl'
 EVENTS_KEEP_SECONDS = 35 * 86400
 EVENTS_MAX_LINES = 5000
+# Destinations an IoT group may still reach: private, link-local, unique-local and multicast addresses.
+LOCAL_NETWORKS = ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '169.254.0.0/16', '224.0.0.0/4',
+                  '255.255.255.255', 'fc00::/7', 'fe80::/10', 'ff00::/8')
 GROUP_COMMANDS = ('block_day', 'open_day', 'normal_day', 'reset_counters')
 REQUEST_OPTIONS = (15, 30, 60)   # minutes a child can ask for
 REQUEST_EXPIRY = 3600            # unanswered requests expire after an hour
@@ -232,13 +235,17 @@ def build_ruleset(groups, page_port=None, dns_servers=(), plan=None):
     Unbound on this firewall. Without page_port everything is silently dropped ('drop').
     plan: DNS enforcement for all clients on the selected interfaces (see Daemon.dns_plan).
     """
+    iot = [g for g in groups if g.get('kind') == 'iot']
+    standard = [g for g in groups if g.get('kind') != 'iot']
     tables = ['table <%s> persist' % g['table'] for g in groups]
+    if iot:
+        tables.append('table <pc_local> const { %s }' % ' '.join(LOCAL_NETWORKS))
     nat, rdr, filt, passes = [], [], [], []
     if plan:
         t, nat, rdr, filt = build_dns_lines(plan)
         tables = t + tables
     if page_port:
-        for g in groups:
+        for g in standard:
             t = g['table']
             if dns_servers:
                 passes.append('pass in quick proto { tcp udp } from <%s> to { %s } port 53' %
@@ -253,7 +260,9 @@ def build_ruleset(groups, page_port=None, dns_servers=(), plan=None):
                 'rdr pass inet6 proto tcp from <%s> to any port 80 -> ::1 port %d' % (t, page_port),
             ]
     action = 'return' if page_port else 'drop'
-    blocks = ['block %s in quick from <%s> to any' % (action, g['table']) for g in groups]
+    blocks = ['block %s in quick from <%s> to any' % (action, g['table']) for g in standard]
+    # IoT groups: no internet at all, but the local network stays reachable (silent drop, no replies)
+    blocks += ['block drop in quick from <%s> to ! <pc_local>' % g['table'] for g in iot]
     return '\n'.join(tables + nat + rdr + filt + passes + blocks) + '\n'
 
 
@@ -366,6 +375,7 @@ class UsageStore:
         self.days = {}
         self.extra = {}
         self.overrides = {}     # day -> {uuid: 'block' | 'open'}
+        self.bedtime_grace = {}  # uuid -> timestamp until which a bedtime does not block
         self.dirty = False
         try:
             with open(path) as handle:
@@ -373,6 +383,7 @@ class UsageStore:
             self.days = data.get('days', {})
             self.extra = data.get('extra', {})
             self.overrides = data.get('overrides', {})
+            self.bedtime_grace = data.get('bedtime_grace', {})
         except (OSError, ValueError):
             pass
 
@@ -404,6 +415,16 @@ class UsageStore:
             entry.pop(uuid, None)
         self.dirty = True
 
+    def grace_until(self, uuid):
+        return self.bedtime_grace.get(uuid, 0.0)
+
+    def extend_grace(self, uuid, now_ts, minutes):
+        """Let the group stay online during a bedtime for 'minutes' more minutes (adds to a running extension)."""
+        until = max(self.grace_until(uuid), now_ts) + minutes * 60
+        self.bedtime_grace[uuid] = until
+        self.dirty = True
+        return until
+
     def reset(self, day, uuid):
         """Reset the counters of today: time used and extra time."""
         self.days.setdefault(day, {})[uuid] = 0.0
@@ -415,8 +436,10 @@ class UsageStore:
         self.days = {k: v for k, v in self.days.items() if k >= cutoff}
         self.extra = {k: v for k, v in self.extra.items() if k >= cutoff}
         self.overrides = {k: v for k, v in self.overrides.items() if k >= cutoff}
+        self.bedtime_grace = {k: v for k, v in self.bedtime_grace.items() if v > time.time()}
         try:
-            atomic_write(self.path, {'days': self.days, 'extra': self.extra, 'overrides': self.overrides})
+            atomic_write(self.path, {'days': self.days, 'extra': self.extra, 'overrides': self.overrides,
+                                     'bedtime_grace': self.bedtime_grace})
             self.dirty = False
         except OSError as err:
             log('saving usage failed: %s' % err, syslog.LOG_ERR)
@@ -441,8 +464,9 @@ class RequestStore:
         except OSError as err:
             log('saving requests failed: %s' % err, syslog.LOG_ERR)
 
-    def add(self, uuid, name, minutes):
-        req = {'id': secrets.token_hex(6), 'group': uuid, 'name': name, 'minutes': minutes,
+    def add(self, uuid, name, minutes, kind='time'):
+        """kind: 'time' (extra device time) or 'bedtime' (stay online longer during a bedtime)."""
+        req = {'id': secrets.token_hex(6), 'group': uuid, 'name': name, 'minutes': minutes, 'kind': kind,
                'created': time.time(), 'status': 'pending', 'resolved': None}
         self.items.append(req)
         self.save()
@@ -520,7 +544,7 @@ class EventLog:
 
 EMPTY_CFG = {'enabled': False, 'interval': 10, 'threshold_kb': 60, 'grace_min': 3,
              'blockpage': True, 'page_port': 8089, 'dns_servers': [], 'dns_enforce': False, 'dns_block_encrypted': True,
-             'dns_ifnames': [], 'request_enabled': True, 'request_cooldown': 15,
+             'dns_ifnames': [], 'request_enabled': True, 'request_bedtime_enabled': True, 'request_cooldown': 15,
              'filter_backend': 'none', 'backend_url': '', 'backend_user': '', 'backend_password': '',
              'backend_verify_tls': True, 'dns_group_mode': 'block', 'profiles': {},
              'notify': {}, 'groups': {}, 'devices': [], 'bedtimes': [], 'budgets': []}
@@ -579,6 +603,7 @@ def parse_config(root):
     cfg['backend_verify_tls'] = (general('backend_verify_tls', 'adguard_verify_tls') or '1') == '1'
     cfg['dns_group_mode'] = node.findtext('general/dns_group_mode') or 'block'
     cfg['request_enabled'] = node.findtext('general/request_enabled', '1') == '1'
+    cfg['request_bedtime_enabled'] = node.findtext('general/request_bedtime_enabled', '1') == '1'
     cfg['request_cooldown'] = num('general/request_cooldown', 15, 1, 1440)
     cfg['notify'] = {k: (node.findtext('general/' + k) or '').strip() for k in
                      ('ntfy_server', 'ntfy_topic', 'ntfy_token', 'webhook_url', 'gui_url')}
@@ -590,6 +615,7 @@ def parse_config(root):
             'enabled': g.findtext('enabled') == '1',
             'table': table_name(uuid),
             'profile': g.findtext('profile') or '',
+            'kind': g.findtext('kind') or 'standard',      # 'standard' or 'iot' (no internet access)
         }
     def domains(text):
         return pc_adguard.clean_domains((text or '').split(','))
@@ -797,7 +823,8 @@ class Daemon:
         ts = time.time()
         self.process_queue(cfg, day)
         self.requests.expire(ts, lambda req: self.events.add(
-            'request_resolved', req['group'], minutes=req['minutes'], status='expired'))
+            'request_resolved', req['group'], minutes=req['minutes'], status='expired',
+            request_kind=req.get('kind', 'time')))
         mono = time.monotonic()
         dt = 0.0 if self.last_mono is None else min(mono - self.last_mono, 2.0 * cfg['interval'])
         self.last_mono = mono
@@ -806,14 +833,17 @@ class Daemon:
         limits, reasons = {}, {}
         for g in groups:
             uuid = g['uuid']
+            if g.get('kind') == 'iot':          # bedtimes, budgets and requests do not apply to IoT groups
+                limits[uuid], reasons[uuid] = None, 'iot'
+                continue
             limits[uuid] = daily_limit(cfg['budgets'], uuid, now)
             override = self.usage.get_override(day, uuid)
             if override == 'block':
                 reasons[uuid] = 'manual'
             elif override == 'open':
                 reasons[uuid] = None
-            elif any(window_active(w, now) for w in cfg['bedtimes']
-                   if w['enabled'] and uuid in w['groups']):
+            elif (any(window_active(w, now) for w in cfg['bedtimes'] if w['enabled'] and uuid in w['groups'])
+                  and self.usage.grace_until(uuid) <= ts):
                 reasons[uuid] = 'bedtime'
             elif (limits[uuid] is not None and
                   self.usage.get(day, uuid) >= limits[uuid] + self.usage.get_extra(day, uuid)):
@@ -834,7 +864,7 @@ class Daemon:
         web_ips = {}
         for g in groups:
             reason = reasons[g['uuid']]
-            if reason:
+            if reason and g.get('kind') != 'iot':        # IoT devices get no block page
                 for ip in group_ips[g['uuid']]:
                     web_ips[ip] = {'uuid': g['uuid'], 'name': g['name'], 'reason': reason}
             self.apply(g, group_ips[g['uuid']] if reason else set(), reason)
@@ -868,14 +898,24 @@ class Daemon:
             action = cmd.get('action')
             if action == 'add_time':
                 uuid, minutes = cmd.get('group'), cmd.get('minutes')
-                if uuid in cfg['groups'] and isinstance(minutes, int) and 0 < minutes <= 720:
+                if (uuid in cfg['groups'] and cfg['groups'][uuid].get('kind') != 'iot' and isinstance(minutes, int)
+                        and 0 < minutes <= 720):
                     self.usage.add_extra(day, uuid, minutes * 60)
                     self.usage.save()
                     log('group "%s": %d minutes of extra time added' % (cfg['groups'][uuid]['name'], minutes))
                     continue
+            elif action == 'extend_bedtime':
+                uuid, minutes = cmd.get('group'), cmd.get('minutes')
+                if (uuid in cfg['groups'] and cfg['groups'][uuid].get('kind') != 'iot' and isinstance(minutes, int)
+                        and 0 < minutes <= 720):
+                    self.usage.extend_grace(uuid, time.time(), minutes)
+                    self.usage.save()
+                    self.events.add('bedtime_extended', uuid, minutes=minutes, source='parent')
+                    log('group "%s": bedtime extended by %d minutes' % (cfg['groups'][uuid]['name'], minutes))
+                    continue
             elif action == 'group_cmd':
                 uuid, command = cmd.get('group'), cmd.get('cmd')
-                if uuid in cfg['groups'] and command in GROUP_COMMANDS:
+                if uuid in cfg['groups'] and cfg['groups'][uuid].get('kind') != 'iot' and command in GROUP_COMMANDS:
                     self.group_command(cfg['groups'][uuid], command, day)
                     continue
             elif action == 'resolve_request':
@@ -883,9 +923,13 @@ class Daemon:
                 if req and req['status'] == 'pending' and req['group'] in cfg['groups']:
                     approve = bool(cmd.get('approve'))
                     self.requests.resolve(req['id'], approve, time.time())
+                    kind = req.get('kind', 'time')
                     self.events.add('request_resolved', req['group'], minutes=req['minutes'],
-                                    status='approved' if approve else 'rejected')
-                    if approve:
+                                    status='approved' if approve else 'rejected', request_kind=kind)
+                    if approve and kind == 'bedtime':
+                        self.usage.extend_grace(req['group'], time.time(), req['minutes'])
+                        self.usage.save()
+                    elif approve:
                         self.usage.add_extra(day, req['group'], req['minutes'] * 60)
                         self.usage.save()
                     log('group "%s": request for %d minutes %s' %
@@ -932,7 +976,8 @@ class Daemon:
                 'used': self.usage.get(day, uuid), 'limit': self.limits.get(uuid),
                 'extra': self.usage.get_extra(day, uuid), 'until': None,
                 'can_request': False, 'req_state': 'none', 'cooldown_left': 0,
-                'request_enabled': cfg['request_enabled'], 'minutes_options': REQUEST_OPTIONS,
+                'request_enabled': cfg['request_enabled'] and (reason != 'bedtime' or cfg['request_bedtime_enabled']),
+                'request_kind': 'bedtime' if reason == 'bedtime' else 'time', 'minutes_options': REQUEST_OPTIONS,
             }
             if reason == 'bedtime':
                 info['until'] = bedtime_until(cfg['bedtimes'], uuid, now, tr)
@@ -944,7 +989,7 @@ class Daemon:
                     info['req_state'] = 'pending'
                 elif last['status'] in ('approved', 'denied') and info['cooldown_left'] > 0:
                     info['req_state'] = last['status']
-            info['can_request'] = (reason == 'exhausted' and cfg['request_enabled'] and
+            info['can_request'] = (reason in ('exhausted', 'bedtime') and info['request_enabled'] and
                                    info['req_state'] != 'pending' and info['cooldown_left'] <= 0)
             return info
 
@@ -954,8 +999,9 @@ class Daemon:
             if minutes not in REQUEST_OPTIONS:
                 return {'ok': False, 'message': tr('Invalid number of minutes.')}
             info = self.page_info(ip, tr)
-            if not info['blocked'] or info['reason'] != 'exhausted':
-                return {'ok': False, 'message': tr('You can only ask for extra time when your time is up.')}
+            if not info['blocked'] or info['reason'] not in ('exhausted', 'bedtime'):
+                return {'ok': False,
+                        'message': tr('You can only ask for extra time when your time is up or it is bedtime.')}
             if not info['request_enabled']:
                 return {'ok': False, 'message': tr('Asking for extra time is disabled.')}
             if info['req_state'] == 'pending':
@@ -963,19 +1009,25 @@ class Daemon:
             if info['cooldown_left'] > 0:
                 return {'ok': False, 'message': tr('You can ask again in %d minutes.') %
                         -(-info['cooldown_left'] // 60)}
-            req = self.requests.add(info['uuid'], info['group_name'], minutes)
-            self.events.add('request', info['uuid'], minutes=minutes)
+            req = self.requests.add(info['uuid'], info['group_name'], minutes, info['request_kind'])
+            self.events.add('request', info['uuid'], minutes=minutes, request_kind=info['request_kind'])
             log('group "%s": request for %d minutes of extra time' % (req['name'], minutes))
             threading.Thread(target=self._notify_request, args=(req, info, dict(self.cfg['notify'])),
                              daemon=True).start()
             return {'ok': True, 'message': tr('Request sent.')}
 
     def _notify_request(self, req, info, notify_cfg):
-        total = fmt_dur((info['limit'] or 0) + info['extra'])
-        message = _('%s asks for %d minutes of extra time (used %s of %s). Decide in Parental Control.') % (
-            req['name'], req['minutes'], fmt_dur(info['used']), total)
-        errors = notify(notify_cfg, _('Request for extra time: %s') % req['name'], message,
-                        click=notify_cfg.get('gui_url') or None, event='extra_time_request')
+        if req.get('kind') == 'bedtime':
+            title = _('Request to stay online: %s') % req['name']
+            message = _('%s asks to stay online %d minutes longer during bedtime. Decide in Parental Control.') % (
+                req['name'], req['minutes'])
+        else:
+            total = fmt_dur((info['limit'] or 0) + info['extra'])
+            title = _('Request for extra time: %s') % req['name']
+            message = _('%s asks for %d minutes of extra time (used %s of %s). Decide in Parental Control.') % (
+                req['name'], req['minutes'], fmt_dur(info['used']), total)
+        errors = notify(notify_cfg, title, message, click=notify_cfg.get('gui_url') or None,
+                        event='extra_time_request')
         for err in errors:
             log('notification failed: %s' % err, syslog.LOG_WARNING)
 
@@ -993,6 +1045,9 @@ class Daemon:
         day = now.date().isoformat()
         for g in groups:
             uuid = g['uuid']
+            if g.get('kind') == 'iot':
+                self.states[uuid] = 'iot'
+                continue
             active = reasons[uuid] is None and dt > 0 and deltas.get(uuid, 0) >= threshold
             timer = self.timers.setdefault(uuid, GroupTimer())
             secs = timer.update(active, dt, cfg['grace_min'] * 60)
@@ -1015,6 +1070,7 @@ class Daemon:
                     'limit': limits.get(g['uuid']),
                     'extra': self.usage.get_extra(day, g['uuid']),
                     'override': self.usage.get_override(day, g['uuid']),
+                    'grace': self.usage.grace_until(g['uuid']) if self.usage.grace_until(g['uuid']) > time.time() else None,
                     'ips': sorted(group_ips.get(g['uuid'], ())),
                 } for g in groups
             },
@@ -1053,7 +1109,7 @@ class Daemon:
             return
         ips = set()
         for g in groups:
-            if self.cfg['profiles'].get(g.get('profile')):
+            if self.cfg['profiles'].get(g.get('profile')) and g.get('kind') != 'iot':
                 ips |= group_ips[g['uuid']]
         self.set_table('pc_pdev', ips, kill=False)
 
@@ -1066,6 +1122,8 @@ class Daemon:
             return
         clients, keep = {}, set()
         for g in groups:
+            if g.get('kind') == 'iot':
+                continue                 # website profiles do not apply to IoT groups
             profile = cfg['profiles'].get(g.get('profile'))
             if not profile:
                 continue
@@ -1085,7 +1143,8 @@ class Daemon:
             previous = self.blocking.get(group['uuid'])
             self.blocking[group['uuid']] = reason
             if reason:
-                label = {'bedtime': 'bedtime', 'manual': 'blocked by a parent'}.get(reason, 'time is up')
+                label = {'bedtime': 'bedtime', 'manual': 'blocked by a parent',
+                         'iot': 'no internet access (IoT)'}.get(reason, 'time is up')
                 log('group "%s": blocked (%s), %d address(es)' % (group['name'], label, len(want)))
                 self.events.add('blocked', group['uuid'], reason=reason)
             else:

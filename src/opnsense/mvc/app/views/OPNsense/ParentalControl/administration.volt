@@ -169,6 +169,7 @@
                 <th data-column-id="uuid" data-type="string" data-identifier="true" data-visible="false">ID</th>
                 <th data-column-id="enabled" data-type="string" data-width="6em" data-formatter="rowtoggle">{{ lang._('Enabled') }}</th>
                 <th data-column-id="name" data-type="string">{{ lang._('Name') }}</th>
+                <th data-column-id="kind" data-type="string">{{ lang._('Type') }}</th>
                 <th data-column-id="profile" data-type="string">{{ lang._('Website profile') }}</th>
                 <th data-column-id="description" data-type="string">{{ lang._('Description') }}</th>
                 <th data-column-id="commands" data-width="7em" data-formatter="commands" data-sortable="false">{{ lang._('Commands') }}</th>

@@ -11,7 +11,7 @@ import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
-from helpers import G1, G2, SCRIPTS, T1, T2, FakeSystem, budget, device, group, make_daemon, xml_config
+from helpers import G1, G2, SCRIPTS, T1, T2, FakeSystem, budget, device, group, make_daemon, parse, xml_config
 
 MAC1, MAC2, MAC3 = 'a0:b1:c2:d3:e4:f5', 'a0:b1:c2:d3:e4:f6', 'a0:b1:c2:d3:e4:f7'
 
@@ -23,7 +23,7 @@ def free_port():
 
 
 class Scenario:
-    def __init__(self, general='', budgets=None):
+    def __init__(self, general='', budgets=None, bedtimes=''):
         self.fake = FakeSystem()
         self.fake.neighbours = {MAC1: '192.168.1.20', MAC2: '192.168.1.21', MAC3: '192.168.1.22'}
         self.fake.traffic_ips = {'192.168.1.20', '192.168.1.21', '192.168.1.22'}
@@ -31,7 +31,7 @@ class Scenario:
             general=general,
             groups=group(G1, 'Kids &amp; co') + group(G2, 'Teens'),
             devices=device('1', MAC1, G1) + device('2', MAC2, G1) + device('3', MAC3, G2),
-            budgets=budgets if budgets is not None else budget(G1 + ',' + G2, 1))
+            budgets=budgets if budgets is not None else budget(G1 + ',' + G2, 1), bedtimes=bedtimes)
         self.ctx = make_daemon(xml, self.fake)
         self.d = self.ctx.d
         self.day = self.ctx.mod.date.today().isoformat()
@@ -237,10 +237,11 @@ class RequestFlowTests(unittest.TestCase):
         s.d.requests.items[0]['created'] -= 1000                     # cooldown voorbij
         self.assertTrue(s.d.page_info('127.0.0.1')['can_request'])
 
-    def test_bedtime_page_has_no_request_buttons(self):
+    def test_manual_block_page_has_no_request_buttons(self):
         s = self.s
-        s.d.web_ips['127.0.0.2'] = {'uuid': G2, 'name': 'Teens', 'reason': 'bedtime'}
+        s.d.web_ips['127.0.0.2'] = {'uuid': G2, 'name': 'Teens', 'reason': 'manual'}
         info = s.d.page_info('127.0.0.2')
+        self.assertEqual(info['reason'], 'manual')
         self.assertFalse(info['can_request'])
         self.assertNotIn('onclick="ask(', s.ctx.mod.pc_web.render_page(info))
         self.assertFalse(s.d.create_request('127.0.0.2', 15)['ok'])
@@ -339,3 +340,109 @@ class DayControlTests(unittest.TestCase):
         s.ctx.mod.EventLog(path)
         with open(path) as handle:
             self.assertEqual([json.loads(l)['kind'] for l in handle], ['future'])
+
+
+ALL_DAY = ('<bedtime uuid="bt1"><enabled>1</enabled><groups>%s</groups><days>mon,tue,wed,thu,fri,sat,sun</days>'
+           '<start>00:00</start><end>23:59</end></bedtime>'
+           '<bedtime uuid="bt2"><enabled>1</enabled><groups>%s</groups><days>mon,tue,wed,thu,fri,sat,sun</days>'
+           '<start>23:59</start><end>00:00</end></bedtime>')
+
+
+class BedtimeRequestTests(unittest.TestCase):
+    def setUp(self):
+        self.s = Scenario(budgets='', bedtimes=ALL_DAY % (G1, G1))
+        self.s.fake.neighbours = {MAC1: '192.168.1.20'}
+        self.s.step(2)
+        self.d = self.s.d
+
+    def events(self):
+        with open(self.s.ctx.mod.EVENTS_FILE) as handle:
+            return [json.loads(line) for line in handle]
+
+    def test_bedtime_page_offers_a_request_with_its_own_wording(self):
+        info = self.d.page_info('192.168.1.20')
+        self.assertEqual((info['reason'], info['request_kind'], info['can_request']), ('bedtime', 'bedtime', True))
+        page = self.s.ctx.mod.pc_web.render_page(info)
+        self.assertIn('Would you like to stay online a little longer?', page)
+        self.assertIn('onclick="ask(30)', page)
+        web = self.s.ctx.mod.pc_web
+        dutch = web.render_page(info, web.translator('nl_NL'), 'nl_NL')
+        self.assertIn('Wil je nog even online blijven?', dutch)
+
+    def test_request_approval_opens_a_window_and_adds_no_device_time(self):
+        s = self.s
+        self.assertTrue(self.d.create_request('192.168.1.20', 30)['ok'])
+        request = self.d.requests.latest(G1)
+        self.assertEqual(request['kind'], 'bedtime')
+        self.assertEqual(s.d.states[G1], 'bedtime')
+        self.assertEqual(s.queue('resolve_request.py', request['id'], 'approve'), 'OK')
+        s.step(1)
+        self.assertEqual(s.fake.tables[T1], set())                     # released
+        remaining = self.d.usage.grace_until(G1) - time.time()
+        self.assertTrue(29 * 60 < remaining <= 30 * 60, remaining)
+        self.assertEqual(self.d.usage.get_extra(s.day, G1), 0)         # not device time
+        with open(s.ctx.mod.STATUS_FILE) as handle:
+            self.assertIsNotNone(json.load(handle)['groups'][G1]['grace'])
+        resolved = [e for e in self.events() if e['kind'] == 'request_resolved']
+        self.assertEqual((resolved[-1]['status'], resolved[-1]['request_kind']), ('approved', 'bedtime'))
+
+    def test_rejected_request_keeps_the_bedtime(self):
+        s = self.s
+        self.d.create_request('192.168.1.20', 15)
+        request = self.d.requests.latest(G1)
+        s.queue('resolve_request.py', request['id'], 'deny')
+        s.step(1)
+        self.assertEqual(s.d.states[G1], 'bedtime')
+        self.assertEqual(self.d.usage.grace_until(G1), 0.0)
+
+    def test_bedtime_returns_when_the_window_has_ended(self):
+        s = self.s
+        s.queue('bedtime_cmd.py', G1, '15')
+        s.step(1)
+        self.assertEqual(s.fake.tables[T1], set())
+        self.d.usage.bedtime_grace[G1] = time.time() - 1
+        s.step(1)
+        self.assertEqual(s.fake.tables[T1], {'192.168.1.20'})
+        self.assertEqual(s.d.states[G1], 'bedtime')
+
+    def test_parent_can_extend_and_extensions_accumulate(self):
+        s = self.s
+        s.queue('bedtime_cmd.py', G1, '15')
+        s.queue('bedtime_cmd.py', G1, '30')
+        s.step(1)
+        remaining = self.d.usage.grace_until(G1) - time.time()
+        self.assertTrue(44 * 60 < remaining <= 45 * 60, remaining)
+        self.assertIn('bedtime_extended', [e['kind'] for e in self.events()])
+        for args in (['x', '15'], [G1, '0'], [G1, '9999'], [G1, 'abc']):
+            self.assertTrue(s.queue('bedtime_cmd.py', *args).startswith('ERROR'), args)
+
+    def test_extension_does_not_override_an_exhausted_budget(self):
+        s = Scenario(budgets=budget(G1, 0), bedtimes=ALL_DAY % (G1, G1))
+        s.fake.neighbours = {MAC1: '192.168.1.20'}
+        s.step(2)
+        s.queue('bedtime_cmd.py', G1, '30')
+        s.step(1)
+        self.assertEqual(s.d.states[G1], 'exhausted')
+
+    def test_setting_can_disable_bedtime_requests(self):
+        s = Scenario(general='<request_bedtime_enabled>0</request_bedtime_enabled>', budgets='',
+                     bedtimes=ALL_DAY % (G1, G1))
+        s.fake.neighbours = {MAC1: '192.168.1.20'}
+        s.step(2)
+        info = s.d.page_info('192.168.1.20')
+        self.assertFalse(info['can_request'])
+        self.assertNotIn('onclick="ask(', s.ctx.mod.pc_web.render_page(info))
+        self.assertEqual(s.d.create_request('192.168.1.20', 15)['message'], 'Asking for extra time is disabled.')
+
+    def test_grace_survives_a_restart_and_manual_block_allows_no_request(self):
+        s = self.s
+        s.queue('bedtime_cmd.py', G1, '20')
+        s.step(1)
+        s.d.usage.save()
+        again = s.ctx.mod.UsageStore(s.ctx.mod.USAGE_FILE)
+        self.assertGreater(again.grace_until(G1), time.time())
+        self.assertEqual(s.queue('group_cmd.py', G1, 'block_day'), 'OK')
+        s.step(1)
+        self.assertEqual(s.d.states[G1], 'manual')
+        self.assertFalse(s.d.page_info('192.168.1.20')['can_request'])
+

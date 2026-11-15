@@ -11,11 +11,13 @@
         const svc = "/api/parentalcontrol/service/";
         const T = {
             active: "{{ lang._('Active') }}", idle: "{{ lang._('Recently active') }}", inactive: "{{ lang._('Inactive') }}", bedtime: "{{ lang._('Bedtime (blocked)') }}",
-            exhausted: "{{ lang._('Time is up (blocked)') }}", manual: "{{ lang._('Blocked by a parent') }}", disabled: "{{ lang._('Disabled') }}",
+            exhausted: "{{ lang._('Time is up (blocked)') }}", manual: "{{ lang._('Blocked by a parent') }}", disabled: "{{ lang._('Disabled') }}", iot: "{{ lang._('No internet (IoT)') }}",
             openDay: "{{ lang._('Open all day') }}", unlimited: "{{ lang._('unlimited') }}",
             group: "{{ lang._('Group') }}", status: "{{ lang._('Status') }}", today: "{{ lang._('Today') }}", budget: "{{ lang._('Budget') }}", remaining: "{{ lang._('Remaining') }}",
             actions: "{{ lang._('Actions') }}", none: "{{ lang._('No groups created yet.') }}",
-            addMinutes: "{{ lang._('Add %d minutes') }}", blockDay: "{{ lang._('Block for today') }}", openDayCmd: "{{ lang._('Open for today') }}",
+            addMinutes: "{{ lang._('Add %d minutes') }}", extendBedtime: "{{ lang._('Extend bedtime by %d minutes') }}",
+            kindTime: "{{ lang._('Extra time') }}", kindBedtime: "{{ lang._('Stay online longer') }}", graceLabel: "{{ lang._('Bedtime extended until %s') }}",
+            requestedBedtime: "{{ lang._('Asked to stay online %d minutes longer') }}", bedtimeExtended: "{{ lang._('Bedtime extended by %d minutes') }}", blockDay: "{{ lang._('Block for today') }}", openDayCmd: "{{ lang._('Open for today') }}",
             normalDay: "{{ lang._('Back to normal') }}", resetCounters: "{{ lang._('Reset the counters of today') }}",
             confirmReset: "{{ lang._('Reset the time used and the extra time of today for this group?') }}",
             confirmBlock: "{{ lang._('Block internet for this group for the rest of the day?') }}",
@@ -35,7 +37,8 @@
         const reasonLabels = {bedtime: "{{ lang._('Bedtime') }}", exhausted: "{{ lang._('Time is up') }}", manual: "{{ lang._('Blocked by a parent') }}"};
         const overrideLabels = {block: T.blockDay, open: T.openDayCmd, normal: T.normalDay};
         const stateClass = {active: "label-success", idle: "label-info", inactive: "label-default",
-                            bedtime: "label-warning", exhausted: "label-danger", manual: "label-danger"};
+                            bedtime: "label-warning", exhausted: "label-danger", manual: "label-danger",
+                            iot: "label-primary"};
         let selected = null;
         let period = "day";
 
@@ -61,11 +64,21 @@
             ajaxCall(svc + "add_time", {group: uuid, minutes: minutes}, function () { setTimeout(refresh, 1200); });
         }
 
+        function extendBedtime(uuid, minutes) {
+            ajaxCall(svc + "extend_bedtime", {group: uuid, minutes: minutes}, function () { setTimeout(refresh, 1200); });
+        }
+
         function actionMenu(row) {
             const menu = $('<ul class="dropdown-menu">');
             [15, 30, 60].forEach(function (n) {
                 menu.append($("<li>").append($('<a href="#">').text(format(T.addMinutes, n)).click(function (e) {
                     e.preventDefault(); addTime(row.uuid, n);
+                })));
+            });
+            menu.append('<li role="separator" class="divider"></li>');
+            [15, 30, 60].forEach(function (n) {
+                menu.append($("<li>").append($('<a href="#">').text(format(T.extendBedtime, n)).click(function (e) {
+                    e.preventDefault(); extendBedtime(row.uuid, n);
                 })));
             });
             menu.append('<li role="separator" class="divider"></li>');
@@ -110,16 +123,21 @@
                         budget = fmt(row.limit) + (row.extra > 0 ? " (+" + fmt(row.extra) + ")" : "");
                         remaining = fmt(Math.max(0, row.limit + row.extra - used));
                     }
-                    const state = row.enabled ? row.state : "disabled";
+                    const iot = row.kind === "iot";
+                    const state = row.enabled ? (iot ? "iot" : row.state) : "disabled";
                     const status = $("<td>").append($('<span class="label">')
                         .addClass(stateClass[state] || "label-default").text(T[state] || "-"));
+                    if (row.enabled && row.grace) {
+                        status.append(" ").append($('<span class="label label-info">').text(
+                            format(T.graceLabel, new Date(row.grace * 1000).toLocaleTimeString(undefined, {hour: "2-digit", minute: "2-digit"}))));
+                    }
                     if (row.enabled && row.override === "open") {
                         status.append(" ").append($('<span class="label label-info">').text(T.openDay));
                     }
                     const link = $('<a class="group-link">').text(row.name).click(function () { selectGroup(row.uuid, row.name); });
                     body.append($("<tr>").append($("<td>").append(link)).append(status)
-                        .append($('<td class="today">').text(fmt(used))).append($("<td>").text(budget))
-                        .append($("<td>").text(remaining)).append($("<td>").append(actionMenu(row))));
+                        .append($('<td class="today">').text(iot ? "-" : fmt(used))).append($("<td>").text(iot ? "-" : budget))
+                        .append($("<td>").text(iot ? "-" : remaining)).append($("<td>").append(iot ? "" : actionMenu(row))));
                 });
                 if (!(data.rows || []).length) {
                     body.append($("<tr>").append($('<td colspan="6">').text(T.none)));
@@ -143,7 +161,7 @@
                             .text(T.reject).click(function () { decide(r.id, "deny"); }));
                     }
                     body.append($("<tr>").append($("<td>").text(when(r.created))).append($("<td>").text(r.name))
-                        .append($("<td>").text(format(T.minutesShort, r.minutes)))
+                        .append($("<td>").text(format(T.minutesShort, r.minutes) + " (" + (r.kind === "bedtime" ? T.kindBedtime : T.kindTime) + ")"))
                         .append($("<td>").append($('<span class="label">').addClass(cls)
                             .text(T[r.status === "denied" ? "rejected" : r.status] || r.status)))
                         .append(actions));
@@ -189,7 +207,8 @@
             switch (e.kind) {
                 case "blocked": return T.blocked + " (" + (reasonLabels[e.reason] || e.reason) + ")";
                 case "released": return T.released;
-                case "request": return format(T.requested, e.minutes);
+                case "request": return format(e.request_kind === "bedtime" ? T.requestedBedtime : T.requested, e.minutes);
+                case "bedtime_extended": return format(T.bedtimeExtended, e.minutes);
                 case "request_resolved": return format(T.requestResolved, T[e.status] || e.status, e.minutes);
                 case "time_added": return format(T.timeAdded, e.minutes);
                 case "override": return T.dayControl + ": " + (overrideLabels[e.mode] || e.mode);

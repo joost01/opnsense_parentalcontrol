@@ -94,7 +94,9 @@ function adminScenario(mode) {
 const OVERVIEW = {
   '/api/parentalcontrol/service/usage': {running: true, dates: ['2026-10-20', '2026-10-21'], backend: {state: 'ok', message: 'AdGuard Home v0.107', warnings: []},
     rows: [{uuid: 'g1', name: 'Kids', enabled: true, state: 'exhausted', limit: 3600, extra: 0, override: null,
-            history: {'2026-10-20': 100, '2026-10-21': 3600}}]},
+            history: {'2026-10-20': 100, '2026-10-21': 3600}, grace: 1760003600},
+           {uuid: 'g2', name: 'Smart home', enabled: true, state: 'inactive', kind: 'iot', limit: null, extra: 0, override: null,
+            history: {'2026-10-20': 0, '2026-10-21': 0}}]},
   '/api/parentalcontrol/service/requests': {rows: [{id: 'abc123', name: 'Kids', minutes: 30, status: 'pending', created: 1760000000}]},
   '/api/parentalcontrol/service/stats': {status: 'ok', total: 3700, usage: [['2026-10-20', 100], ['2026-10-21', 3600]],
     apps: [{name: 'YouTube', count: 5}], sites: [{domain: 'youtube.com', count: 7, blocked: 0}, {domain: 'ads.net', count: 2, blocked: 2}],
@@ -108,7 +110,11 @@ function overviewScenario() {
     const {w, $, calls} = boot('overview.volt', OVERVIEW, 'plain');
     setTimeout(() => {
       assert(/Time is up \(blocked\)/.test($('#usage_table tbody').text()), 'status label missing');
+      assert(/Bedtime extended until/.test($('#usage_table tbody').text()), 'extension label missing');
       assert(!$('#backend_status').hasClass('hidden'), 'backend status hidden');
+      const iotRow = $('#usage_table tbody tr').filter(function () { return /Smart home/.test($(this).text()); });
+      assert(/No internet \(IoT\)/.test(iotRow.text()), 'IoT status label missing');
+      assert.strictEqual(iotRow.find('.dropdown-toggle').length, 0, 'IoT rows must have no action menu');
       assert($('#req_table .btn-success').length === 1, 'request buttons missing');
       assert($('#group_detail').hasClass('hidden'), 'detail panel should start hidden');
 
@@ -132,6 +138,9 @@ function overviewScenario() {
       assert(calls.includes('confirm:Block for today') && calls.some((c) => c.includes('"command":"block_day"')), 'block day not confirmed/sent');
       $('.dropdown-menu a:contains("Reset the counters of today")').first().trigger('click');
       assert(calls.some((c) => c.includes('"command":"reset_counters"')), 'reset not sent');
+      $('.dropdown-menu a:contains("Extend bedtime by 30 minutes")').first().trigger('click');
+      assert(calls.some((c) => c.includes('extend_bedtime') && c.includes('"minutes":30')), 'extend bedtime not sent');
+      assert(/Stay online longer/.test($('#req_table tbody').text()) || /Extra time/.test($('#req_table tbody').text()), 'request type missing');
       $('.dropdown-menu a:contains("Add 30 minutes")').first().trigger('click');
       assert(calls.some((c) => c.includes('add_time') && c.includes('"minutes":30')), 'add time not sent');
       $('#emergencyAct').trigger('click');

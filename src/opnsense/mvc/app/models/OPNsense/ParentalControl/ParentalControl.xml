@@ -60,6 +60,10 @@
                 <Default>1</Default>
                 <Required>Y</Required>
             </request_enabled>
+            <request_bedtime_enabled type="BooleanField">
+                <Default>1</Default>
+                <Required>Y</Required>
+            </request_bedtime_enabled>
             <request_cooldown type="IntegerField">
                 <Default>15</Default>
                 <MinimumValue>1</MinimumValue>
@@ -141,6 +145,14 @@
                 <description type="TextField">
                     <Mask>/^.{0,255}$/u</Mask>
                 </description>
+                <kind type="OptionField">
+                    <Default>standard</Default>
+                    <Required>Y</Required>
+                    <OptionValues>
+                        <standard>Standard (parental control)</standard>
+                        <iot>IoT (no internet access)</iot>
+                    </OptionValues>
+                </kind>
                 <profile type="ModelRelationField">
                     <Model>
                         <profiles>

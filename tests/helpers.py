@@ -119,6 +119,7 @@ def make_daemon(config_xml, fake=None):
     daemon_mod.STATUS_FILE = os.path.join(tmp, 'run', 'status.json')
     daemon_mod.QUEUE_DIR = os.path.join(tmp, 'queue')
     daemon_mod.REQUESTS_FILE = os.path.join(tmp, 'requests.json')
+    daemon_mod.EVENTS_FILE = os.path.join(tmp, 'events.jsonl')      # never touch the real /var/db
     daemon_mod.run = fake.run
     pc_common.run = fake.run
     logs = []
