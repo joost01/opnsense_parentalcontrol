@@ -1,17 +1,54 @@
 <style>
+    .pc-root { display: flex; flex-direction: column; }
+    .pc-root > .content-box { width: 100%; }
+    #sec_groups { order: 1; } #sec_requests { order: 2; } #group_detail { order: 3; } #sec_emergency { order: 4; }
+    .pc-root > .content-box + .content-box { margin-top: 1em; }
     #usage_table td, #usage_table th { vertical-align: middle; }
     #usage_table .today { font-weight: bold; }
     .group-link { cursor: pointer; font-weight: bold; }
     #group_detail h4 { margin-top: 1.2em; }
     #group_detail .progress { margin: 0; height: 14px; }
+    .pc-req-actions .btn { margin-right: 4px; }
+
+    /* phones and small tablets: cards instead of wide tables, large tap targets */
+    @media (max-width: 767px) {
+        .pc-root.has-pending #sec_requests { order: 0; }       /* open requests first */
+        .pc-cards, .pc-cards thead, .pc-cards tbody, .pc-cards tr, .pc-cards td { display: block; width: 100%; }
+        .pc-cards thead { display: none; }
+        .pc-cards.table-striped > tbody > tr:nth-of-type(odd) { background: transparent; }
+        .pc-cards > tbody > tr { border: 1px solid rgba(128, 128, 128, 0.4); border-radius: 8px; margin-bottom: 12px; padding: 10px 12px; }
+        .pc-cards > tbody > tr.pc-pending { border: 2px solid #f0ad4e; }
+        .pc-cards > tbody > tr > td { border: 0; padding: 4px 0; display: flex; justify-content: space-between;
+                                      align-items: center; gap: 1em; text-align: right; }
+        .pc-cards > tbody > tr > td::before { content: attr(data-label); opacity: 0.65; text-align: left; font-weight: normal; }
+        .pc-cards > tbody > tr > td.pc-title { font-size: 1.25em; font-weight: bold; text-align: left; }
+        .pc-cards > tbody > tr > td.pc-title::before, .pc-cards > tbody > tr > td.pc-actions::before { content: none; }
+        .pc-cards > tbody > tr > td.pc-actions { display: block; padding-top: 8px; }
+        .pc-cards > tbody > tr > td.pc-actions:empty, .pc-cards > tbody > tr > td.pc-na { display: none; }
+        #overview_root .btn { min-height: 44px; padding: 10px 16px; font-size: 16px; }
+        #overview_root .pc-req-actions { display: flex; gap: 10px; }
+        #overview_root .pc-req-actions .btn { flex: 1; margin: 0; min-height: 48px; }
+        #overview_root .btn-group { display: block; }
+        #overview_root .dropdown-toggle { width: 100%; }
+        #overview_root .dropdown-menu { position: static; float: none; width: 100%; box-shadow: none; margin-top: 6px; }
+        #overview_root .dropdown-menu > li > a { padding: 13px 16px; white-space: normal; }
+        #overview_root #period_buttons { display: flex; width: 100%; }
+        #overview_root #period_buttons .btn { flex: 1; }
+        .group-link { display: inline-block; padding: 4px 0; }
+        #detail_total { display: block; margin: 0.6em 0 0 0 !important; }
+        #group_detail h3 { font-size: 1.4em; }
+        #group_detail table:not(.pc-cards) td, #group_detail table:not(.pc-cards) th { font-size: 13px; word-break: break-word; }
+    }
 </style>
 
 <script>
     $(document).ready(function () {
         const svc = "/api/parentalcontrol/service/";
+        const baseTitle = document.title.replace(/^\(\d+\) /, "");
         const T = {
             active: "{{ lang._('Active') }}", idle: "{{ lang._('Recently active') }}", inactive: "{{ lang._('Inactive') }}", bedtime: "{{ lang._('Bedtime (blocked)') }}",
             exhausted: "{{ lang._('Time is up (blocked)') }}", manual: "{{ lang._('Blocked by a parent') }}", disabled: "{{ lang._('Disabled') }}", iot: "{{ lang._('No internet (IoT)') }}",
+            lblWhen: "{{ lang._('When') }}", lblRequested: "{{ lang._('Requested') }}", lblDecision: "{{ lang._('Decision') }}", lblStart: "{{ lang._('Start') }}", lblEnd: "{{ lang._('End') }}", lblDuration: "{{ lang._('Duration') }}", lblReason: "{{ lang._('Reason') }}",
             openDay: "{{ lang._('Open all day') }}", unlimited: "{{ lang._('unlimited') }}",
             group: "{{ lang._('Group') }}", status: "{{ lang._('Status') }}", today: "{{ lang._('Today') }}", budget: "{{ lang._('Budget') }}", remaining: "{{ lang._('Remaining') }}",
             actions: "{{ lang._('Actions') }}", none: "{{ lang._('No groups created yet.') }}",
@@ -41,6 +78,7 @@
                             iot: "label-primary"};
         let selected = null;
         let period = "day";
+        let deepLink = window.location.hash;
 
         function fmt(sec) {
             sec = Math.round(sec);
@@ -135,13 +173,21 @@
                         status.append(" ").append($('<span class="label label-info">').text(T.openDay));
                     }
                     const link = $('<a class="group-link">').text(row.name).click(function () { selectGroup(row.uuid, row.name); });
-                    body.append($("<tr>").append($("<td>").append(link)).append(status)
-                        .append($('<td class="today">').text(iot ? "-" : fmt(used))).append($("<td>").text(iot ? "-" : budget))
-                        .append($("<td>").text(iot ? "-" : remaining)).append($("<td>").append(iot ? "" : actionMenu(row))));
+                    const cell = function (label, content, cls) {
+                        return $("<td>").attr("data-label", label).addClass(cls || "").append(content);
+                    };
+                    body.append($("<tr>")
+                        .append(cell(T.group, link, "pc-title"))
+                        .append(status.attr("data-label", T.status))
+                        .append(cell(T.today, iot ? "-" : fmt(used), iot ? "today pc-na" : "today"))
+                        .append(cell(T.budget, iot ? "-" : budget, iot ? "pc-na" : ""))
+                        .append(cell(T.remaining, iot ? "-" : remaining, iot ? "pc-na" : ""))
+                        .append(cell(T.actions, iot ? "" : actionMenu(row), "pc-actions")));
                 });
                 if (!(data.rows || []).length) {
                     body.append($("<tr>").append($('<td colspan="6">').text(T.none)));
                 }
+                applyDeepLink(data.rows);
             });
         }
 
@@ -151,18 +197,23 @@
                 const rows = data.rows || [];
                 const pending = rows.filter(function (r) { return r.status === "pending"; }).length;
                 $("#req_badge").text(pending).toggleClass("hidden", pending === 0);
+                $("#overview_root").toggleClass("has-pending", pending > 0);
+                document.title = (pending ? "(" + pending + ") " : "") + baseTitle;
                 rows.forEach(function (r) {
                     const cls = {pending: "label-warning", approved: "label-success", rejected: "label-danger", denied: "label-danger"}[r.status] || "label-default";
-                    const actions = $("<td>");
+                    const actions = $("<td>").attr("data-label", T.lblDecision).addClass("pc-actions pc-req-actions");
                     if (r.status === "pending") {
-                        actions.append($('<button type="button" class="btn btn-xs btn-success" style="margin-right: 4px;">')
+                        actions.append($('<button type="button" class="btn btn-xs btn-success">')
                             .text(T.approve).click(function () { decide(r.id, "approve"); }));
                         actions.append($('<button type="button" class="btn btn-xs btn-danger">')
                             .text(T.reject).click(function () { decide(r.id, "deny"); }));
                     }
-                    body.append($("<tr>").append($("<td>").text(when(r.created))).append($("<td>").text(r.name))
-                        .append($("<td>").text(format(T.minutesShort, r.minutes) + " (" + (r.kind === "bedtime" ? T.kindBedtime : T.kindTime) + ")"))
-                        .append($("<td>").append($('<span class="label">').addClass(cls)
+                    const kind = r.kind === "bedtime" ? T.kindBedtime : T.kindTime;
+                    body.append($("<tr>").toggleClass("pc-pending", r.status === "pending")
+                        .append($("<td>").attr("data-label", T.lblWhen).text(when(r.created)))
+                        .append($("<td>").attr("data-label", T.group).addClass("pc-title").text(r.name))
+                        .append($("<td>").attr("data-label", T.lblRequested).text(format(T.minutesShort, r.minutes) + " (" + kind + ")"))
+                        .append($("<td>").attr("data-label", T.status).append($('<span class="label">').addClass(cls)
                             .text(T[r.status === "denied" ? "rejected" : r.status] || r.status)))
                         .append(actions));
                 });
@@ -181,6 +232,7 @@
 
         function selectGroup(uuid, name) {
             selected = {uuid: uuid, name: name};
+            if (window.history && window.history.replaceState) { window.history.replaceState(null, "", "#group=" + uuid); }
             $("#group_detail").removeClass("hidden");
             $("#detail_title").text(format(T.details, name));
             $("html, body").animate({scrollTop: $("#group_detail").offset().top - 80}, 200);
@@ -193,14 +245,29 @@
             loadStats();
         });
 
-        function fillTable(selector, rows, cells, emptyText, cols) {
+        function fillTable(selector, rows, cells, emptyText, cols, labels) {
             const body = $(selector + " tbody").empty();
             rows.forEach(function (r) {
                 const tr = $("<tr>");
-                cells(r).forEach(function (c) { tr.append($("<td>").append(c)); });
+                cells(r).forEach(function (c, i) { tr.append($("<td>").attr("data-label", labels ? labels[i] : null).append(c)); });
                 body.append(tr);
             });
             if (!rows.length) { body.append($("<tr>").append($("<td>").attr("colspan", cols).text(emptyText))); }
+        }
+
+        // deep links: #requests scrolls to the requests, #group=<uuid> opens the details of one group
+        function applyDeepLink(rows) {
+            const link = deepLink;
+            deepLink = null;
+            if (link === "#requests") {
+                $("html, body").animate({scrollTop: $("#sec_requests").offset().top - 70}, 200);
+                return;
+            }
+            const m = /^#group=([0-9a-fA-F-]{36})$/.exec(link || "");
+            if (m) {
+                const row = (rows || []).filter(function (r) { return r.uuid === m[1].toLowerCase(); })[0];
+                if (row) { selectGroup(row.uuid, row.name); }
+            }
         }
 
         function describe(e) {
@@ -235,7 +302,7 @@
                 }, T.noData, 3);
                 fillTable("#blocks_table", d.blocks || [], function (b) {
                     return [when(b.start), b.end ? when(b.end) : T.ongoing, fmt(b.duration), reasonLabels[b.reason] || b.reason];
-                }, T.noData, 4);
+                }, T.noData, 4, [T.lblStart, T.lblEnd, T.lblDuration, T.lblReason]);
                 const activity = (d.events || []).map(function (e) { return {ts: e.ts, text: describe(e)}; })
                     .concat((d.queries || []).map(function (q) {
                         return {ts: q.ts, text: format(q.blocked ? T.blockedQuery : T.visited, q.domain)};
@@ -245,7 +312,7 @@
             });
         }
 
-        $("#emergencyAct").click(function () {
+        $(".emergencyAct").click(function () {
             stdDialogConfirm(T.emergency, T.confirmEmergency, T.yes, T.no, function () {
                 ajaxCall(svc + "emergency", {}, function () {
                     stdDialogInform(T.emergency, T.stopped, T.close);
@@ -261,79 +328,93 @@
         }
         refresh();
         setInterval(refresh, 15000);
+        // a phone browser that comes back to the foreground shows current data right away
+        $(document).on("visibilitychange", function () { if (!document.hidden) { refresh(); } });
     });
 </script>
 
-<div class="content-box">
-    <div class="col-md-12" style="padding-top: 1em;">
-        <button id="emergencyAct" type="button" class="btn btn-danger btn-sm pull-right" style="margin-bottom: 0.5em;">
-            <span class="fa fa-stop-circle fa-fw"></span> {{ lang._('Emergency stop') }}</button>
-        <div id="usage_warning" class="alert alert-warning hidden">
-            {{ lang._('The daemon is not running; the status shown is not current. Enable the plugin on the Administration page and click Apply.') }}
-        </div>
-        <div id="backend_status" class="alert hidden"></div>
-        <table id="usage_table" class="table table-striped table-condensed">
-            <thead><tr><th>{{ lang._('Group') }}</th><th>{{ lang._('Status') }}</th><th>{{ lang._('Today') }}</th><th>{{ lang._('Budget') }}</th><th>{{ lang._('Remaining') }}</th><th>{{ lang._('Actions') }}</th></tr></thead>
-            <tbody></tbody>
-        </table>
-        <p class="text-muted">{{ lang._('Time used is the time during which at least one device of the group had network traffic. Simultaneous use of several devices counts once. It is an approximation of screen time. Click a group for details.') }}</p>
+<div id="overview_root" class="pc-root">
+    <div id="sec_groups" class="content-box">
+        <div class="col-md-12" style="padding-top: 1em;">
+            <button type="button" class="btn btn-danger btn-sm pull-right emergencyAct hidden-xs" style="margin-bottom: 0.5em;">
+                <span class="fa fa-stop-circle fa-fw"></span> {{ lang._('Emergency stop') }}</button>
+            <div id="usage_warning" class="alert alert-warning hidden">
+                {{ lang._('The daemon is not running; the status shown is not current. Enable the plugin on the Administration page and click Apply.') }}
+            </div>
+            <div id="backend_status" class="alert hidden"></div>
+            <table id="usage_table" class="table table-striped table-condensed pc-cards">
+    <thead><tr><th>{{ lang._('Group') }}</th><th>{{ lang._('Status') }}</th><th>{{ lang._('Today') }}</th><th>{{ lang._('Budget') }}</th><th>{{ lang._('Remaining') }}</th><th>{{ lang._('Actions') }}</th></tr></thead>
+    <tbody></tbody>
+</table>
 
-        <h4 style="margin-top: 1.5em;">{{ lang._('Requests for extra time') }} <span id="req_badge" class="badge hidden"></span></h4>
-        <table id="req_table" class="table table-striped table-condensed">
+            <p class="text-muted">{{ lang._('Time used is the time during which at least one device of the group had network traffic. Simultaneous use of several devices counts once. It is an approximation of screen time. Click a group for details.') }}</p>
+        </div>
+    </div>
+
+    <div id="sec_requests" class="content-box">
+        <div class="col-md-12" style="padding-bottom: 0.5em;">
+            <h4>{{ lang._('Requests for extra time') }} <span id="req_badge" class="badge hidden"></span></h4>
+            <table id="req_table" class="table table-striped table-condensed pc-cards">
     <thead><tr><th>{{ lang._('When') }}</th><th>{{ lang._('Group') }}</th><th>{{ lang._('Requested') }}</th><th>{{ lang._('Status') }}</th><th>{{ lang._('Decision') }}</th></tr></thead>
     <tbody></tbody>
 </table>
 
-    </div>
-</div>
-
-<div id="group_detail" class="content-box hidden" style="margin-top: 1em; padding-bottom: 1.5em;">
-    <div class="col-md-12">
-        <h3 id="detail_title" style="margin-bottom: 0.3em;"></h3>
-        <div class="btn-group" id="period_buttons" role="group">
-            <button type="button" class="btn btn-default active" data-period="day">{{ lang._('Day') }}</button>
-            <button type="button" class="btn btn-default" data-period="week">{{ lang._('Week') }}</button>
-            <button type="button" class="btn btn-default" data-period="month">{{ lang._('Month') }}</button>
         </div>
-        <span id="detail_total" class="text-muted" style="margin-left: 1em;"></span>
+    </div>
 
-        <h4>{{ lang._('Time used per day') }}</h4>
-        <table id="usage_days" class="table table-striped table-condensed">
-    <thead><tr><th>{{ lang._('Date') }}</th><th>{{ lang._('Time') }}</th><th>{{ lang._('') }}</th></tr></thead>
+    <div id="group_detail" class="content-box hidden" style="padding-bottom: 1.5em;">
+        <div class="col-md-12">
+            <h3 id="detail_title" style="margin-bottom: 0.3em;"></h3>
+            <div class="btn-group" id="period_buttons" role="group">
+                <button type="button" class="btn btn-default active" data-period="day">{{ lang._('Day') }}</button>
+                <button type="button" class="btn btn-default" data-period="week">{{ lang._('Week') }}</button>
+                <button type="button" class="btn btn-default" data-period="month">{{ lang._('Month') }}</button>
+            </div>
+            <span id="detail_total" class="text-muted" style="margin-left: 1em;"></span>
+
+            <h4>{{ lang._('Time used per day') }}</h4>
+            <table id="usage_days" class="table table-striped table-condensed">
+    <thead><tr><th>{{ lang._('Date') }}</th><th>{{ lang._('Time') }}</th><th></th></tr></thead>
     <tbody></tbody>
 </table>
 
-        <div class="row">
-            <div class="col-md-6">
-                <h4>{{ lang._('Most used apps') }}</h4>
-                <table id="apps_table" class="table table-striped table-condensed">
+            <div class="row">
+                <div class="col-md-6">
+                    <h4>{{ lang._('Most used apps') }}</h4>
+                    <table id="apps_table" class="table table-striped table-condensed">
     <thead><tr><th>{{ lang._('App') }}</th><th>{{ lang._('Queries') }}</th></tr></thead>
     <tbody></tbody>
 </table>
 
-            </div>
-            <div class="col-md-6">
-                <h4>{{ lang._('Most visited sites') }}</h4>
-                <table id="sites_table" class="table table-striped table-condensed">
+                </div>
+                <div class="col-md-6">
+                    <h4>{{ lang._('Most visited sites') }}</h4>
+                    <table id="sites_table" class="table table-striped table-condensed">
     <thead><tr><th>{{ lang._('Site') }}</th><th>{{ lang._('Queries') }}</th><th>{{ lang._('Blocked') }}</th></tr></thead>
     <tbody></tbody>
 </table>
 
+                </div>
             </div>
-        </div>
-        <p class="text-muted queries_note"></p>
+            <p class="text-muted queries_note"></p>
 
-        <h4>{{ lang._('Block history') }}</h4>
-        <table id="blocks_table" class="table table-striped table-condensed">
+            <h4>{{ lang._('Block history') }}</h4>
+            <table id="blocks_table" class="table table-striped table-condensed pc-cards">
     <thead><tr><th>{{ lang._('Start') }}</th><th>{{ lang._('End') }}</th><th>{{ lang._('Duration') }}</th><th>{{ lang._('Reason') }}</th></tr></thead>
     <tbody></tbody>
 </table>
 
-        <h4>{{ lang._('Most recent activity') }}</h4>
-        <table id="activity_table" class="table table-striped table-condensed">
+            <h4>{{ lang._('Most recent activity') }}</h4>
+            <table id="activity_table" class="table table-striped table-condensed">
     <thead><tr><th>{{ lang._('When') }}</th><th>{{ lang._('What') }}</th></tr></thead>
     <tbody></tbody>
 </table>
 
+        </div>
+    </div>
+
+    <div id="sec_emergency" class="content-box visible-xs-block" style="padding: 1em;">
+        <button type="button" class="btn btn-danger btn-block emergencyAct">
+            <span class="fa fa-stop-circle fa-fw"></span> {{ lang._('Emergency stop') }}</button>
     </div>
 </div>

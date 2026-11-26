@@ -88,14 +88,16 @@ class UsageTests(unittest.TestCase):
         self.assertEqual(meter.update(states, ip_group, 10), {'G': 70000})
 
     def test_usage_and_request_store_roundtrip(self):
+        from datetime import date
+        today = date.today().isoformat()       # old days are pruned on save, so never use a fixed date
         tmp = tempfile.mkdtemp()
         store = d.UsageStore(os.path.join(tmp, 'u.json'))
-        store.add('2026-10-16', 'G', 30)
-        store.add('2026-10-16', 'G', 12.5)
-        store.add_extra('2026-10-16', 'G', 900)
+        store.add(today, 'G', 30)
+        store.add(today, 'G', 12.5)
+        store.add_extra(today, 'G', 900)
         store.save()
         again = d.UsageStore(os.path.join(tmp, 'u.json'))
-        self.assertEqual((again.get('2026-10-16', 'G'), again.get_extra('2026-10-16', 'G')), (42.5, 900))
+        self.assertEqual((again.get(today, 'G'), again.get_extra(today, 'G')), (42.5, 900))
         requests = d.RequestStore(os.path.join(tmp, 'r.json'))
         req = requests.add('G', 'Kids', 30)
         self.assertTrue(requests.resolve(req['id'], True, 1.0))
@@ -133,6 +135,14 @@ class ConfigTests(unittest.TestCase):
             interfaces='<interfaces><lan><if>igb1</if></lan><wan><if>igb0</if></wan></interfaces>')))
         self.assertEqual(cfg['dns_servers'], ['192.168.1.2', 'fd00::2'])
         self.assertEqual(cfg['dns_ifnames'], ['igb1', 'igb0'])         # unknown id is ignored
+
+
+class NotificationLinkTests(unittest.TestCase):
+    def test_request_link_points_at_the_requests(self):
+        self.assertEqual(d.request_link('https://fw/ui/parentalcontrol/overview'), 'https://fw/ui/parentalcontrol/overview#requests')
+        self.assertEqual(d.request_link('https://fw/ui/parentalcontrol/overview#group=abc'), 'https://fw/ui/parentalcontrol/overview#group=abc')
+        self.assertIsNone(d.request_link(''))
+        self.assertIsNone(d.request_link(None))
 
 
 class TranslationSafetyTests(unittest.TestCase):

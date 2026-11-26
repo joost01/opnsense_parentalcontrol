@@ -27,7 +27,7 @@ time, DNS enforcement and website profiles with SafeSearch.
 
 Under **Services > Parental Control**:
 
-* **Overview**: status per group, day controls, requests, details per group (click a group) and the **Emergency stop**.
+* **Overview**: status per group, day controls, requests, details per group (click a group) and the **Emergency stop**. The page is responsive and meant to be used on a phone as well (see below).
 * **Administration**: General, Groups, Devices, Bedtimes, Time budgets and Website profiles.
 * **Log File**: the log of the daemon (standard OPNsense log viewer).
 
@@ -91,6 +91,26 @@ rules). Everything you configured yourself stays untouched. The Pi-hole integrat
 tested against a simulated API, not yet against a real Pi-hole. To add a backend, write a module with an API
 class (`__enter__`/`__exit__`, `describe()`, `test()`) and a `sync(api, desired)` function (see `pc_pihole.py`),
 register it in `pc_backends.py` and add it as an option to the model.
+
+## Use on a phone
+
+Approvals and quick changes usually happen on a phone, so the Overview adapts to small screens:
+
+* groups, requests and block history become cards with labelled values instead of wide tables;
+* buttons and menu items are large tap targets, and Approve/Reject sit side by side;
+* open requests move to the top, the page title shows their number (for example `(2) Parental Control`);
+* the Emergency stop moves to the bottom of the page, away from where thumbs scroll;
+* the data refreshes when the browser returns to the foreground.
+
+**Shortcuts.** Open the page once on your phone (you have to be logged in to OPNsense, so reach the firewall
+through your VPN or on your home network) and use "Add to Home Screen" in the browser menu. Two direct links exist:
+
+* `https://<firewall>/ui/parentalcontrol/overview#requests` scrolls to the open requests;
+* `https://<firewall>/ui/parentalcontrol/overview#group=<uuid>` opens the details of one group. Clicking a group
+  updates the address, so you can bookmark exactly that view.
+
+Notifications use the link from **General > Link to the overview page**. The plugin appends `#requests`
+automatically when the link has no `#` part, so tapping a notification opens the page at the open requests.
 
 ## Emergency stop and clean-up
 

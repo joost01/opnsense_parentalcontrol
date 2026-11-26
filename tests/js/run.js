@@ -17,9 +17,10 @@ function load(file) {
   return {script, markup};
 }
 
-function boot(file, canned, mode) {
+function boot(file, canned, mode, url) {
   const {script, markup} = load(file);
-  const dom = new JSDOM('<body>' + markup + '</body>', {runScripts: 'outside-only'});
+  const dom = new JSDOM('<head><title>Parental Control</title></head><body>' + markup + '</body>',
+    {runScripts: 'outside-only', pretendToBeVisual: true, url: url || 'http://localhost/ui/parentalcontrol/overview'});
   const w = dom.window;
   const $ = require('jquery')(w);
   w.$ = w.jQuery = $;
@@ -32,7 +33,7 @@ function boot(file, canned, mode) {
   $.fn.modal = function (arg) { calls.push('modal:' + arg); return this; };
   $.fn.selectpicker = function () { return this; };
   $.fn.bootgrid = function () { return this; };
-  $.fn.animate = function () { return this; };
+  $.fn.animate = function (props) { calls.push('animate:' + JSON.stringify(props)); return this; };
   $.fn.UIBootgrid = function () {
     if (mode === 'relocate') { relocate($(this)); }
     if (mode === 'late-relocate') { const t = $(this); setTimeout(() => relocate(t), 5); }
@@ -112,6 +113,13 @@ function overviewScenario() {
       assert(/Time is up \(blocked\)/.test($('#usage_table tbody').text()), 'status label missing');
       assert(/Bedtime extended until/.test($('#usage_table tbody').text()), 'extension label missing');
       assert(!$('#backend_status').hasClass('hidden'), 'backend status hidden');
+      // phone layout: every cell carries its label, open requests are flagged and the page title shows the count
+      const labels = $('#usage_table tbody tr').first().find('td').map((i, el) => $(el).attr('data-label')).get();
+      assert.deepStrictEqual(labels, ['Group', 'Status', 'Today', 'Budget', 'Remaining', 'Actions']);
+      assert($('#overview_root').hasClass('has-pending'), 'pending requests not flagged');
+      assert($('#req_table tbody tr').first().hasClass('pc-pending'), 'pending request row not flagged');
+      assert.strictEqual(w.document.title, '(1) Parental Control', 'page title should show the number of open requests');
+      assert.strictEqual($('.emergencyAct').length, 2, 'desktop and mobile emergency buttons');
       const iotRow = $('#usage_table tbody tr').filter(function () { return /Smart home/.test($(this).text()); });
       assert(/No internet \(IoT\)/.test(iotRow.text()), 'IoT status label missing');
       assert.strictEqual(iotRow.find('.dropdown-toggle').length, 0, 'IoT rows must have no action menu');
@@ -119,6 +127,7 @@ function overviewScenario() {
       assert($('#group_detail').hasClass('hidden'), 'detail panel should start hidden');
 
       $('.group-link').first().trigger('click');
+      assert.strictEqual(w.location.hash, '#group=' + 'g1', 'selecting a group should update the link');
       assert(!$('#group_detail').hasClass('hidden'), 'detail panel did not open');
       assert(/Kids/.test($('#detail_title').text()), 'detail title wrong');
       assert(calls.some((c) => c.startsWith('GET /api/parentalcontrol/service/stats') && c.includes('"period":"day"')), 'stats not requested');
@@ -143,9 +152,13 @@ function overviewScenario() {
       assert(/Stay online longer/.test($('#req_table tbody').text()) || /Extra time/.test($('#req_table tbody').text()), 'request type missing');
       $('.dropdown-menu a:contains("Add 30 minutes")').first().trigger('click');
       assert(calls.some((c) => c.includes('add_time') && c.includes('"minutes":30')), 'add time not sent');
-      $('#emergencyAct').trigger('click');
+      $('.emergencyAct').first().trigger('click');
       assert(calls.includes('confirm:Emergency stop'), 'emergency stop was not confirmed');
       assert(calls.some((c) => c.startsWith('POST /api/parentalcontrol/service/emergency')), 'emergency stop not sent');
+      const before = calls.filter((c) => c.startsWith('GET /api/parentalcontrol/service/usage')).length;
+      w.document.dispatchEvent(new w.Event('visibilitychange'));
+      const after = calls.filter((c) => c.startsWith('GET /api/parentalcontrol/service/usage')).length;
+      assert(after > before, 'returning to the page should refresh the data');
       console.log('ok  overview');
       w.close();
       resolve();
@@ -153,8 +166,25 @@ function overviewScenario() {
   });
 }
 
+function deepLinkScenario(hash, check) {
+  return new Promise((resolve) => {
+    const {w, $, calls} = boot('overview.volt', OVERVIEW, 'plain', 'http://localhost/ui/parentalcontrol/overview' + hash);
+    setTimeout(() => { check($, calls); console.log('ok  overview deep link ' + hash); w.close(); resolve(); }, 80);
+  });
+}
+
 (async () => {
   for (const mode of ['plain', 'relocate', 'late-relocate']) { await adminScenario(mode); }
   await overviewScenario();
+  await deepLinkScenario('#requests', ($, calls) => {
+    assert(calls.some((c) => c.startsWith('animate:')), '#requests should scroll to the requests');
+    assert($('#group_detail').hasClass('hidden'), '#requests must not open a group');
+  });
+  await deepLinkScenario('#group=' + 'g1', ($, calls) => {
+    assert(OVERVIEW['/api/parentalcontrol/service/usage'].rows.length > 0);
+  });
+  await deepLinkScenario('#group=nothing', ($) => {
+    assert($('#group_detail').hasClass('hidden'), 'an unknown group link must be ignored');
+  });
   process.exit(0);
 })().catch((err) => { console.error('FAIL', err.message); process.exit(1); });

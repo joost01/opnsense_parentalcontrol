@@ -439,7 +439,7 @@ msgid "Link to the overview page"
 msgstr ""
 
 #: src/opnsense/mvc/app/controllers/OPNsense/ParentalControl/forms/general.xml
-msgid "Added to the notification, for example https://192.168.1.1/ui/parentalcontrol/overview. Approving always happens in the protected GUI."
+msgid "Added to the notification, for example https://192.168.1.1/ui/parentalcontrol/overview. The plugin appends #requests when the link has no # part, so the notification opens at the pending requests. Approving always happens in the protected GUI."
 msgstr ""
 
 #: src/opnsense/mvc/app/models/OPNsense/ParentalControl/ACL/ACL.xml
@@ -847,6 +847,26 @@ msgid "No internet (IoT)"
 msgstr ""
 
 #: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
+msgid "When"
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
+msgid "Requested"
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
+msgid "Decision"
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
+msgid "Duration"
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
+msgid "Reason"
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
 msgid "Open all day"
 msgstr ""
 
@@ -1063,18 +1083,6 @@ msgid "Requests for extra time"
 msgstr ""
 
 #: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
-msgid "When"
-msgstr ""
-
-#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
-msgid "Requested"
-msgstr ""
-
-#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
-msgid "Decision"
-msgstr ""
-
-#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
 msgid "Day"
 msgstr ""
 
@@ -1120,14 +1128,6 @@ msgstr ""
 
 #: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
 msgid "Block history"
-msgstr ""
-
-#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
-msgid "Duration"
-msgstr ""
-
-#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
-msgid "Reason"
 msgstr ""
 
 #: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt

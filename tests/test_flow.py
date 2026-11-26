@@ -173,7 +173,7 @@ class RequestFlowTests(unittest.TestCase):
         ntfy = next(r for r in CaptureHandler.received if r[0] == '/')
         self.assertEqual((ntfy[1], ntfy[2]['topic']), ('Bearer tok', 't'))
         self.assertIn('30 minutes', ntfy[2]['message'])
-        self.assertEqual(ntfy[2]['click'], 'https://fw.example/ui/parentalcontrol')
+        self.assertEqual(ntfy[2]['click'], 'https://fw.example/ui/parentalcontrol#requests')   # opens at the requests
         self.assertTrue(any(r[0] == '/hook' and r[2]['event'] == 'extra_time_request'
                             for r in CaptureHandler.received))
 

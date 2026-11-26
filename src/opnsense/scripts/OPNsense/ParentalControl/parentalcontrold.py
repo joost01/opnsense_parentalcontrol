@@ -550,6 +550,13 @@ EMPTY_CFG = {'enabled': False, 'interval': 10, 'threshold_kb': 60, 'grace_min': 
              'notify': {}, 'groups': {}, 'devices': [], 'bedtimes': [], 'budgets': []}
 
 
+def request_link(url):
+    """The link in a request notification: opens the overview at the pending requests (#requests)."""
+    if not url:
+        return None
+    return url if '#' in url else url + '#requests'
+
+
 def backend_settings(cfg):
     """Connection settings for the selected filter backend, or None if none is configured."""
     if cfg['filter_backend'] not in pc_backends.BACKENDS:
@@ -1026,7 +1033,7 @@ class Daemon:
             title = _('Request for extra time: %s') % req['name']
             message = _('%s asks for %d minutes of extra time (used %s of %s). Decide in Parental Control.') % (
                 req['name'], req['minutes'], fmt_dur(info['used']), total)
-        errors = notify(notify_cfg, title, message, click=notify_cfg.get('gui_url') or None,
+        errors = notify(notify_cfg, title, message, click=request_link(notify_cfg.get('gui_url')),
                         event='extra_time_request')
         for err in errors:
             log('notification failed: %s' % err, syslog.LOG_WARNING)

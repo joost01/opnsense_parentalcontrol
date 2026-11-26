@@ -330,8 +330,8 @@ msgstr "Optioneel: JSON-POST (event, title, message, click), bijvoorbeeld voor H
 msgid "Link to the overview page"
 msgstr "Link naar de overzichtspagina"
 
-msgid "Added to the notification, for example https://192.168.1.1/ui/parentalcontrol/overview. Approving always happens in the protected GUI."
-msgstr "Wordt in de melding gezet, bijvoorbeeld https://192.168.1.1/ui/parentalcontrol/overview. Goedkeuren gebeurt altijd in de beveiligde GUI."
+msgid "Added to the notification, for example https://192.168.1.1/ui/parentalcontrol/overview. The plugin appends #requests when the link has no # part, so the notification opens at the pending requests. Approving always happens in the protected GUI."
+msgstr "Wordt in de melding gezet, bijvoorbeeld https://192.168.1.1/ui/parentalcontrol/overview. De plugin voegt #requests toe als de link geen #-deel heeft, zodat de melding direct bij de openstaande verzoeken opent. Goedkeuren gebeurt altijd in de beveiligde GUI."
 
 msgid "Services: Parental Control"
 msgstr "Services: Ouderlijk toezicht"
@@ -636,6 +636,21 @@ msgstr "Uitgeschakeld"
 msgid "No internet (IoT)"
 msgstr "Geen internet (IoT)"
 
+msgid "When"
+msgstr "Wanneer"
+
+msgid "Requested"
+msgstr "Gevraagd"
+
+msgid "Decision"
+msgstr "Beslissing"
+
+msgid "Duration"
+msgstr "Duur"
+
+msgid "Reason"
+msgstr "Reden"
+
 msgid "Open all day"
 msgstr "Hele dag open"
 
@@ -798,15 +813,6 @@ msgstr "Verbruikte tijd is de tijd waarin minstens één apparaat van de groep n
 msgid "Requests for extra time"
 msgstr "Verzoeken om extra tijd"
 
-msgid "When"
-msgstr "Wanneer"
-
-msgid "Requested"
-msgstr "Gevraagd"
-
-msgid "Decision"
-msgstr "Beslissing"
-
 msgid "Day"
 msgstr "Dag"
 
@@ -842,12 +848,6 @@ msgstr "Site"
 
 msgid "Block history"
 msgstr "Blokkeergeschiedenis"
-
-msgid "Duration"
-msgstr "Duur"
-
-msgid "Reason"
-msgstr "Reden"
 
 msgid "Most recent activity"
 msgstr "Meest recente activiteit"

@@ -160,6 +160,6 @@
         <id>general.gui_url</id>
         <label>Link to the overview page</label>
         <type>text</type>
-        <help>Added to the notification, for example https://192.168.1.1/ui/parentalcontrol/overview. Approving always happens in the protected GUI.</help>
+        <help>Added to the notification, for example https://192.168.1.1/ui/parentalcontrol/overview. The plugin appends #requests when the link has no # part, so the notification opens at the pending requests. Approving always happens in the protected GUI.</help>
     </field>
 </form>
