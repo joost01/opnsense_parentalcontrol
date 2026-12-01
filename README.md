@@ -92,6 +92,22 @@ tested against a simulated API, not yet against a real Pi-hole. To add a backend
 class (`__enter__`/`__exit__`, `describe()`, `test()`) and a `sync(api, desired)` function (see `pc_pihole.py`),
 register it in `pc_backends.py` and add it as an option to the model.
 
+## Finding out where the time went
+
+When a group's time is used up, the Overview shows which device did it:
+
+* under each group name the devices of today, most time first (for example `iPad 1h 30m · Laptop 20m`);
+* in the details (click a group): **Time per device** (time, traffic and the average rate while active), the
+  devices per day next to **Time used per day**, and in **Most recent activity** the sessions of each device
+  (`iPad was active from 14:02 to 14:45 (43m, 1.2 GB)`) and, when the time ran out, which devices used it.
+
+How the numbers are made: the time of a group is counted once per check, as before. That time is attributed to the
+devices that caused it; when several devices are active at the same time they share it equally, so the shares add up
+to the group time. The *rate while active* is the average speed of a device during the time it counted as active.
+If that rate is close to the **activity threshold** (General), background traffic (updates, sync, a game that stays
+connected) is probably what counts as use: raise the threshold or the grace period. Traffic below the threshold is
+shown as traffic, not as time. Data is kept for 35 days and starts when you install this version.
+
 ## Use on a phone
 
 Approvals and quick changes usually happen on a phone, so the Overview adapts to small screens:

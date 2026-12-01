@@ -98,7 +98,7 @@ msgstr ""
 msgid "Choose a group and at least one device."
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/ParentalControl/Api/SettingsController.php
+#: src/opnsense/mvc/app/controllers/OPNsense/ParentalControl/Api/SettingsController.php src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
 msgid "Device"
 msgstr ""
 
@@ -698,7 +698,7 @@ msgstr ""
 msgid "General"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/administration.volt
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/administration.volt src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
 msgid "Devices"
 msgstr ""
 
@@ -844,6 +844,26 @@ msgstr ""
 
 #: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
 msgid "No internet (IoT)"
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
+msgid "Traffic"
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
+msgid "Rate while active"
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
+msgid "Date"
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
+msgid "Time"
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
+msgid "%s was active from %s to %s (%s, %s)"
 msgstr ""
 
 #: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
@@ -1099,11 +1119,11 @@ msgid "Time used per day"
 msgstr ""
 
 #: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
-msgid "Date"
+msgid "Time per device"
 msgstr ""
 
 #: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
-msgid "Time"
+msgid "Used time is split equally when several devices are active at the same time. Traffic is all traffic of the device. The rate is the average speed while the device counted as active: compare it with the activity threshold in the settings."
 msgstr ""
 
 #: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt

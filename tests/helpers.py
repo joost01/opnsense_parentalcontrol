@@ -42,13 +42,14 @@ class FakeSystem:
 
     def __init__(self):
         self.neighbours = {}            # mac -> ip
-        self.traffic_ips = set()        # ips met verkeer
-        self.n = 0                      # teller: bytes per state groeit met n
+        self.traffic_ips = set()        # addresses with traffic
+        self.traffic_rates = {}         # ip -> bytes per tick (default 5 MB)
+        self.n = 0                      # counter: the bytes of every state grow with n
         self.tables = {}
-        self.loaded = []                # alle geladen rulesets
+        self.loaded = []                # every loaded ruleset
         self.anchor_loaded = False
         self.killed = []
-        self.load_error = lambda rules: None   # geef een foutmelding terug om pf te laten weigeren
+        self.load_error = lambda rules: None   # return an error message to make pf refuse
         self.main_nat = 'rdr-anchor "parentalcontrol" all\nnat-anchor "parentalcontrol" all\n'
         self.main_rules = 'anchor "parentalcontrol" all\n'
         self.ifconfig = IFCONFIG
@@ -61,7 +62,7 @@ class FakeSystem:
         for i, ip in enumerate(sorted(self.traffic_ips)):
             out += ('all tcp %s:5000 -> 93.184.216.34:443  ESTABLISHED:ESTABLISHED\n'
                     '   age 00:00:03, expires in 1:00:00, 1:1 pkts, 10:%d bytes, rule 1\n'
-                    '   id: 00000000000000%02x creatorid: 1\n' % (ip, self.n * 5_000_000, i))
+                    '   id: 00000000000000%02x creatorid: 1\n' % (ip, self.n * self.traffic_rates.get(ip, 5_000_000), i))
         return out
 
     def run(self, cmd, stdin=None, timeout=20):
@@ -75,7 +76,7 @@ class FakeSystem:
             return self.result(self.ifconfig)
         if prog != 'pfctl':
             return self.result('', 127, 'unknown command')
-        if '-a' not in cmd:                      # hoofdregels
+        if '-a' not in cmd:                      # main ruleset
             if '-sn' in cmd:
                 return self.result(self.main_nat)
             if '-sr' in cmd:

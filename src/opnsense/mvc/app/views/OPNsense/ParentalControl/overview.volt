@@ -6,6 +6,7 @@
     #usage_table td, #usage_table th { vertical-align: middle; }
     #usage_table .today { font-weight: bold; }
     .group-link { cursor: pointer; font-weight: bold; }
+    .pc-devices { margin-top: 2px; }
     #group_detail h4 { margin-top: 1.2em; }
     #group_detail .progress { margin: 0; height: 14px; }
     .pc-req-actions .btn { margin-right: 4px; }
@@ -48,6 +49,8 @@
         const T = {
             active: "{{ lang._('Active') }}", idle: "{{ lang._('Recently active') }}", inactive: "{{ lang._('Inactive') }}", bedtime: "{{ lang._('Bedtime (blocked)') }}",
             exhausted: "{{ lang._('Time is up (blocked)') }}", manual: "{{ lang._('Blocked by a parent') }}", disabled: "{{ lang._('Disabled') }}", iot: "{{ lang._('No internet (IoT)') }}",
+            lblDevice: "{{ lang._('Device') }}", lblDevices: "{{ lang._('Devices') }}", lblTraffic: "{{ lang._('Traffic') }}", lblRate: "{{ lang._('Rate while active') }}", lblDate: "{{ lang._('Date') }}", lblTime: "{{ lang._('Time') }}",
+            sessionText: "{{ lang._('%s was active from %s to %s (%s, %s)') }}",
             lblWhen: "{{ lang._('When') }}", lblRequested: "{{ lang._('Requested') }}", lblDecision: "{{ lang._('Decision') }}", lblStart: "{{ lang._('Start') }}", lblEnd: "{{ lang._('End') }}", lblDuration: "{{ lang._('Duration') }}", lblReason: "{{ lang._('Reason') }}",
             openDay: "{{ lang._('Open all day') }}", unlimited: "{{ lang._('unlimited') }}",
             group: "{{ lang._('Group') }}", status: "{{ lang._('Status') }}", today: "{{ lang._('Today') }}", budget: "{{ lang._('Budget') }}", remaining: "{{ lang._('Remaining') }}",
@@ -84,6 +87,18 @@
             sec = Math.round(sec);
             const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
             return h > 0 ? h + "h " + String(m).padStart(2, "0") + "m" : m + "m";
+        }
+        function fmtBytes(n) {
+            if (n >= 1073741824) { return (n / 1073741824).toFixed(1) + " GB"; }
+            if (n >= 1048576) { return (n / 1048576).toFixed(1) + " MB"; }
+            return Math.round(n / 1024) + " KB";
+        }
+        function clock(ts) {
+            return new Date(ts * 1000).toLocaleTimeString(undefined, {hour: "2-digit", minute: "2-digit"});
+        }
+        function deviceList(devices, limit) {
+            return (devices || []).filter(function (d) { return d.seconds > 0; }).slice(0, limit)
+                .map(function (d) { return d.name + " " + fmt(d.seconds); }).join(" \u00b7 ");
         }
         function when(ts) {
             return new Date(ts * 1000).toLocaleString(undefined, {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"});
@@ -177,7 +192,8 @@
                         return $("<td>").attr("data-label", label).addClass(cls || "").append(content);
                     };
                     body.append($("<tr>")
-                        .append(cell(T.group, link, "pc-title"))
+                        .append(cell(T.group, $("<div>").append(link).append(
+                            $('<div class="pc-devices small text-muted">').text(iot ? "" : deviceList(row.devices, 3))), "pc-title"))
                         .append(status.attr("data-label", T.status))
                         .append(cell(T.today, iot ? "-" : fmt(used), iot ? "today pc-na" : "today"))
                         .append(cell(T.budget, iot ? "-" : budget, iot ? "pc-na" : ""))
@@ -272,7 +288,9 @@
 
         function describe(e) {
             switch (e.kind) {
-                case "blocked": return T.blocked + " (" + (reasonLabels[e.reason] || e.reason) + ")";
+                case "blocked": return T.blocked + " (" + (reasonLabels[e.reason] || e.reason) + ")" +
+                    ((e.by_device || []).length ? " \u2013 " + e.by_device.map(function (r) { return r[0] + " " + fmt(r[1]); }).join(", ") : "");
+                case "session": return format(T.sessionText, e.device, clock(e.start), clock(e.end), fmt(e.end - e.start), fmtBytes(e.bytes));
                 case "released": return T.released;
                 case "request": return format(e.request_kind === "bedtime" ? T.requestedBedtime : T.requested, e.minutes);
                 case "bedtime_extended": return format(T.bedtimeExtended, e.minutes);
@@ -291,9 +309,13 @@
                 $("#detail_total").text(T.total + ": " + fmt(d.total));
                 const max = Math.max.apply(null, d.usage.map(function (u) { return u[1]; }).concat([1]));
                 fillTable("#usage_days", d.usage, function (u) {
-                    return [u[0], fmt(u[1]), $('<div class="progress">').append(
-                        $('<div class="progress-bar">').css("width", Math.round(100 * u[1] / max) + "%"))];
-                }, T.noData, 3);
+                    return [u[0], $("<div>").append($("<div>").text(fmt(u[1]))).append($('<div class="progress">').append(
+                        $('<div class="progress-bar">').css("width", Math.round(100 * u[1] / max) + "%"))),
+                        deviceList((d.device_days || {})[u[0]], 4)];
+                }, T.noData, 3, [T.lblDate, T.lblTime, T.lblDevices]);
+                fillTable("#devices_table", d.devices || [], function (x) {
+                    return [x.name, fmt(x.seconds), fmtBytes(x.bytes), x.active_seconds > 0 ? x.rate_kb_min + " KB/min" : "-"];
+                }, T.noData, 4, [T.lblDevice, T.lblTime, T.lblTraffic, T.lblRate]);
                 const note = d.queries_available ? (d.truncated ? T.truncated : "") : d.queries_note;
                 $(".queries_note").text(note);
                 fillTable("#apps_table", d.apps || [], function (a) { return [a.name, a.count]; }, T.noData, 2);
@@ -373,10 +395,17 @@
             <span id="detail_total" class="text-muted" style="margin-left: 1em;"></span>
 
             <h4>{{ lang._('Time used per day') }}</h4>
-            <table id="usage_days" class="table table-striped table-condensed">
-    <thead><tr><th>{{ lang._('Date') }}</th><th>{{ lang._('Time') }}</th><th></th></tr></thead>
+            <table id="usage_days" class="table table-striped table-condensed pc-cards">
+    <thead><tr><th>{{ lang._('Date') }}</th><th>{{ lang._('Time') }}</th><th>{{ lang._('Devices') }}</th></tr></thead>
     <tbody></tbody>
 </table>
+
+            <h4>{{ lang._('Time per device') }}</h4>
+            <table id="devices_table" class="table table-striped table-condensed pc-cards">
+    <thead><tr><th>{{ lang._('Device') }}</th><th>{{ lang._('Time') }}</th><th>{{ lang._('Traffic') }}</th><th>{{ lang._('Rate while active') }}</th></tr></thead>
+    <tbody></tbody>
+</table>
+            <p class="text-muted">{{ lang._('Used time is split equally when several devices are active at the same time. Traffic is all traffic of the device. The rate is the average speed while the device counted as active: compare it with the activity threshold in the settings.') }}</p>
 
             <div class="row">
                 <div class="col-md-6">

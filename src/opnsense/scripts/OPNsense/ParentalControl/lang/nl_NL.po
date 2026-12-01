@@ -636,6 +636,21 @@ msgstr "Uitgeschakeld"
 msgid "No internet (IoT)"
 msgstr "Geen internet (IoT)"
 
+msgid "Traffic"
+msgstr "Verkeer"
+
+msgid "Rate while active"
+msgstr "Snelheid tijdens activiteit"
+
+msgid "Date"
+msgstr "Datum"
+
+msgid "Time"
+msgstr "Tijd"
+
+msgid "%s was active from %s to %s (%s, %s)"
+msgstr "%s was actief van %s tot %s (%s, %s)"
+
 msgid "When"
 msgstr "Wanneer"
 
@@ -825,11 +840,11 @@ msgstr "Maand"
 msgid "Time used per day"
 msgstr "Verbruikte tijd per dag"
 
-msgid "Date"
-msgstr "Datum"
+msgid "Time per device"
+msgstr "Tijd per apparaat"
 
-msgid "Time"
-msgstr "Tijd"
+msgid "Used time is split equally when several devices are active at the same time. Traffic is all traffic of the device. The rate is the average speed while the device counted as active: compare it with the activity threshold in the settings."
+msgstr "Verbruikte tijd wordt gelijk verdeeld als meerdere apparaten tegelijk actief zijn. Verkeer is al het verkeer van het apparaat. De snelheid is het gemiddelde tijdens de tijd dat het apparaat als actief telde: vergelijk die met de activiteitsdrempel in de instellingen."
 
 msgid "Most used apps"
 msgstr "Meest gebruikte apps"

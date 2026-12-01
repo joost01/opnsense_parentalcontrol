@@ -31,6 +31,42 @@ def usage_series(usage_days, uuid, since):
             if day >= first and entry.get(uuid, 0.0) > 0]
 
 
+def device_summary(device_days, devices, since):
+    """Per device of a group, summed over the period: attributed time, own active time, traffic and the
+    average rate while active (to compare with the activity threshold). devices: {mac: name}."""
+    first = datetime.fromtimestamp(since).date().isoformat()
+    totals = {}
+    for day, entries in device_days.items():
+        if day < first:
+            continue
+        for mac, name in devices.items():
+            entry = entries.get(mac)
+            if entry:
+                total = totals.setdefault(mac, {'s': 0.0, 'as': 0.0, 'b': 0, 'ab': 0})
+                for key in total:
+                    total[key] += entry.get(key, 0)
+    rows = []
+    for mac, total in totals.items():
+        rate = (total['ab'] / 1024.0) / (total['as'] / 60.0) if total['as'] > 0 else 0.0
+        rows.append({'mac': mac, 'name': devices[mac], 'seconds': round(total['s']), 'active_seconds': round(total['as']),
+                     'bytes': total['b'], 'rate_kb_min': round(rate)})
+    return sorted(rows, key=lambda r: (-r['seconds'], -r['bytes']))
+
+
+def device_days(device_days, devices, since):
+    """{date: [{'name', 'seconds'}]} (largest first) for the days of the period that have attributed time."""
+    first = datetime.fromtimestamp(since).date().isoformat()
+    out = {}
+    for day, entries in sorted(device_days.items()):
+        if day < first:
+            continue
+        rows = [{'name': devices[mac], 'seconds': round(entries[mac]['s'])} for mac in devices
+                if mac in entries and entries[mac].get('s', 0) > 0]
+        if rows:
+            out[day] = sorted(rows, key=lambda r: -r['seconds'])
+    return out
+
+
 def read_events(path, uuid, since):
     events = []
     try:

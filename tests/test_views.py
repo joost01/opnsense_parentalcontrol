@@ -41,6 +41,12 @@ class ViewTests(unittest.TestCase):
         for needle in ('#requests', '#group=', 'visibilitychange', 'replaceState', 'document.title'):
             self.assertIn(needle, js)
 
+    def test_device_information_is_present(self):
+        html = read('overview.volt')
+        for needle in ('id="devices_table"', 'pc-devices', 'device_days', 'sessionText', 'by_device', 'fmtBytes'):
+            self.assertIn(needle, html)
+        self.assertRegex(html, r'<table id="devices_table" class="[^"]*pc-cards')
+
     def test_all_views_have_balanced_script_blocks(self):
         for name in os.listdir(VIEWS):
             text = read(name)

@@ -95,14 +95,20 @@ function adminScenario(mode) {
 const OVERVIEW = {
   '/api/parentalcontrol/service/usage': {running: true, dates: ['2026-10-20', '2026-10-21'], backend: {state: 'ok', message: 'AdGuard Home v0.107', warnings: []},
     rows: [{uuid: 'g1', name: 'Kids', enabled: true, state: 'exhausted', limit: 3600, extra: 0, override: null,
-            history: {'2026-10-20': 100, '2026-10-21': 3600}, grace: 1760003600},
+            history: {'2026-10-20': 100, '2026-10-21': 3600}, grace: 1760003600,
+            devices: [{name: 'iPad', mac: 'a0', seconds: 3000, bytes: 1288490188}, {name: 'Laptop', mac: 'b0', seconds: 600, bytes: 5000}]},
            {uuid: 'g2', name: 'Smart home', enabled: true, state: 'inactive', kind: 'iot', limit: null, extra: 0, override: null,
             history: {'2026-10-20': 0, '2026-10-21': 0}}]},
   '/api/parentalcontrol/service/requests': {rows: [{id: 'abc123', name: 'Kids', minutes: 30, status: 'pending', created: 1760000000}]},
   '/api/parentalcontrol/service/stats': {status: 'ok', total: 3700, usage: [['2026-10-20', 100], ['2026-10-21', 3600]],
     apps: [{name: 'YouTube', count: 5}], sites: [{domain: 'youtube.com', count: 7, blocked: 0}, {domain: 'ads.net', count: 2, blocked: 2}],
     blocks: [{start: 1760000000, end: null, duration: 60, reason: 'bedtime'}],
-    events: [{ts: 1760000100, kind: 'override', mode: 'block'}, {ts: 1760000200, kind: 'request_resolved', status: 'approved', minutes: 30}],
+    devices: [{mac: 'a0', name: 'iPad', seconds: 3000, active_seconds: 3000, bytes: 1288490188, rate_kb_min: 600},
+              {mac: 'b0', name: 'Laptop', seconds: 600, active_seconds: 0, bytes: 5000, rate_kb_min: 0}],
+    device_days: {'2026-10-21': [{name: 'iPad', seconds: 3000}, {name: 'Laptop', seconds: 600}]},
+    events: [{ts: 1760000100, kind: 'override', mode: 'block'}, {ts: 1760000200, kind: 'request_resolved', status: 'approved', minutes: 30},
+             {ts: 1760002400, kind: 'session', device: 'iPad', start: 1760000000, end: 1760002400, bytes: 536870912},
+             {ts: 1760002500, kind: 'blocked', reason: 'exhausted', by_device: [['iPad', 3000], ['Laptop', 600]]}],
     queries: [{ts: 1760000300, domain: 'tiktok.com', blocked: true}], queries_available: true, truncated: false, queries_note: ''},
 };
 
@@ -123,6 +129,10 @@ function overviewScenario() {
       const iotRow = $('#usage_table tbody tr').filter(function () { return /Smart home/.test($(this).text()); });
       assert(/No internet \(IoT\)/.test(iotRow.text()), 'IoT status label missing');
       assert.strictEqual(iotRow.find('.dropdown-toggle').length, 0, 'IoT rows must have no action menu');
+      const kidsRow = $('#usage_table tbody tr').filter(function () { return /Kids/.test($(this).text()); });
+      assert(/iPad 50m/.test(kidsRow.find('.pc-devices').text()) && /Laptop 10m/.test(kidsRow.find('.pc-devices').text()),
+             'the devices that used the time are not shown under the group: ' + kidsRow.find('.pc-devices').text());
+      assert.strictEqual(iotRow.find('.pc-devices').text(), '', 'IoT rows show no devices');
       assert($('#req_table .btn-success').length === 1, 'request buttons missing');
       assert($('#group_detail').hasClass('hidden'), 'detail panel should start hidden');
 
@@ -134,7 +144,16 @@ function overviewScenario() {
       assert.strictEqual($('#apps_table tbody tr').length, 1, 'apps not shown');
       assert.strictEqual($('#sites_table tbody tr').length, 2, 'sites not shown');
       assert.strictEqual($('#blocks_table tbody tr').length, 1, 'block history not shown');
+      assert.strictEqual($('#devices_table tbody tr').length, 2, 'device table not shown');
+      const deviceRows = $('#devices_table tbody tr').map((i, el) => $(el).text()).get();
+      assert(/iPad.*50m.*1\.2 GB.*600 KB\/min/.test(deviceRows[0]), 'device row wrong: ' + deviceRows[0]);
+      assert(/Laptop.*10m.*5 KB.*-/.test(deviceRows[1]), 'device row wrong: ' + deviceRows[1]);
+      const deviceLabels = $('#devices_table tbody tr').first().find('td').map((i, el) => $(el).attr('data-label')).get();
+      assert.deepStrictEqual(deviceLabels, ['Device', 'Time', 'Traffic', 'Rate while active']);
+      assert(/iPad 50m \u00b7 Laptop 10m/.test($('#usage_days tbody tr').last().text()), 'devices per day missing');
       const activity = $('#activity_table tbody').text();
+      assert(/iPad was active from .* to .* \(40m, 512\.0 MB\)/.test(activity), 'session text missing: ' + activity);
+      assert(/Blocked \(Time is up\) \u2013 iPad 50m, Laptop 10m/.test(activity), 'blocked detail missing: ' + activity);
       assert(/Visited|Blocked: tiktok\.com/.test(activity) && /Day control: Block for today/.test(activity) &&
              /Request Approved \(30 minutes\)/.test(activity), 'activity wrong: ' + activity);
 

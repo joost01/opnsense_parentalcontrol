@@ -61,17 +61,30 @@ def query_part(uuid, since):
     return result
 
 
+def group_devices(uuid):
+    """{mac: name} of the devices of a group, from the configuration."""
+    try:
+        cfg = parse_config(ET.parse(CONFIG_XML).getroot())
+    except (OSError, ET.ParseError):
+        return {}
+    return {d['mac']: d['name'] for d in cfg['devices'] if d['group'] == uuid}
+
+
 def main():
     if len(sys.argv) != 3 or not re.fullmatch(r'[0-9a-fA-F-]{36}', sys.argv[1]) or sys.argv[2] not in pc_stats.PERIODS:
         print(json.dumps({'error': 'invalid input'}))
         return 1
     uuid, period = sys.argv[1].lower(), sys.argv[2]
     since = pc_stats.period_start(period)
-    usage = load(USAGE_FILE, {}).get('days', {})
+    stored = load(USAGE_FILE, {})
+    usage = stored.get('days', {})
+    devices = group_devices(uuid)
     events = pc_stats.read_events(EVENTS_FILE, uuid, since)
     out = {'period': period, 'since': since, 'events': events[-100:],
            'usage': pc_stats.usage_series(usage, uuid, since),
            'blocks': pc_stats.block_periods(events)}
+    out['devices'] = pc_stats.device_summary(stored.get('devices', {}), devices, since)
+    out['device_days'] = pc_stats.device_days(stored.get('devices', {}), devices, since)
     out['total'] = sum(seconds for _day, seconds in out['usage'])
     out.update(query_part(uuid, since))
     print(json.dumps(out))

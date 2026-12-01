@@ -48,6 +48,7 @@ class ServiceController extends ApiControllerBase
                 'extra' => (int)round($info['extra'] ?? 0),
                 'override' => $info['override'] ?? null,
                 'grace' => $info['grace'] ?? null,
+                'devices' => $info['devices'] ?? [],
                 'history' => $history,
             ];
         }

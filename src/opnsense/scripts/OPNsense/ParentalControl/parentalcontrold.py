@@ -376,6 +376,8 @@ class UsageStore:
         self.extra = {}
         self.overrides = {}     # day -> {uuid: 'block' | 'open'}
         self.bedtime_grace = {}  # uuid -> timestamp until which a bedtime does not block
+        # day -> {mac: {'s': attributed seconds, 'as': own active seconds, 'b': bytes, 'ab': bytes while active}}
+        self.devices = {}
         self.dirty = False
         try:
             with open(path) as handle:
@@ -384,6 +386,7 @@ class UsageStore:
             self.extra = data.get('extra', {})
             self.overrides = data.get('overrides', {})
             self.bedtime_grace = data.get('bedtime_grace', {})
+            self.devices = data.get('devices', {})
         except (OSError, ValueError):
             pass
 
@@ -415,6 +418,21 @@ class UsageStore:
             entry.pop(uuid, None)
         self.dirty = True
 
+    def add_device(self, day, mac, seconds=0.0, own=0.0, nbytes=0, active_bytes=0):
+        """Per-device usage. 'seconds' is the share of the group time attributed to the device (shares of
+        simultaneous devices add up to the group time); 'own' is the time the device itself was active."""
+        entry = self.devices.setdefault(day, {}).setdefault(mac, {'s': 0.0, 'as': 0.0, 'b': 0, 'ab': 0})
+        entry['s'] = round(entry['s'] + seconds, 1)
+        entry['as'] = round(entry['as'] + own, 1)
+        entry['b'] += int(nbytes)
+        entry['ab'] += int(active_bytes)
+        self.dirty = True
+
+    def reset_devices(self, day, macs):
+        for mac in macs:
+            self.devices.get(day, {}).pop(mac, None)
+        self.dirty = True
+
     def grace_until(self, uuid):
         return self.bedtime_grace.get(uuid, 0.0)
 
@@ -436,10 +454,11 @@ class UsageStore:
         self.days = {k: v for k, v in self.days.items() if k >= cutoff}
         self.extra = {k: v for k, v in self.extra.items() if k >= cutoff}
         self.overrides = {k: v for k, v in self.overrides.items() if k >= cutoff}
+        self.devices = {k: v for k, v in self.devices.items() if k >= cutoff}
         self.bedtime_grace = {k: v for k, v in self.bedtime_grace.items() if v > time.time()}
         try:
             atomic_write(self.path, {'days': self.days, 'extra': self.extra, 'overrides': self.overrides,
-                                     'bedtime_grace': self.bedtime_grace})
+                                     'bedtime_grace': self.bedtime_grace, 'devices': self.devices})
             self.dirty = False
         except OSError as err:
             log('saving usage failed: %s' % err, syslog.LOG_ERR)
@@ -644,6 +663,7 @@ def parse_config(root):
                 'enabled': d.findtext('enabled') == '1',
                 'group': d.findtext('group'),
                 'mac': mac,
+                'name': d.findtext('name') or mac,
             })
     for b in node.findall('bedtimes/bedtime'):
         groups = b.findtext('groups') or b.findtext('group') or ''   # 'group': oude versie
@@ -683,6 +703,10 @@ class Daemon:
         self.last = {}        # tabelnaam -> set(ip) zoals nu in pf
         self.blocking = {}    # group uuid -> reason (for logging)
         self.traffic = TrafficMeter()
+        self.dev_traffic = TrafficMeter()   # the same states, counted per device instead of per group
+        self.sessions = {}                  # mac -> running activity session
+        self.device_ips = {}                # mac -> addresses (enabled devices of enabled groups)
+        self.group_devices = {}             # group uuid -> [device dicts]
         self.timers = {}
         self.states = {}      # group uuid -> status for the GUI
         self.limits = {}
@@ -861,9 +885,12 @@ class Daemon:
 
         neigh = neighbours() if groups else {}
         group_ips = {g['uuid']: set() for g in groups}
+        self.device_ips, self.group_devices = {}, {g['uuid']: [] for g in groups}
         for d in cfg['devices']:
             if d['enabled'] and d['group'] in group_ips:
                 group_ips[d['group']] |= neigh.get(d['mac'], set())
+                self.device_ips[d['mac']] = neigh.get(d['mac'], set())
+                self.group_devices[d['group']].append(d)
 
         self.configure_backend(groups, group_ips)
         self.update_pdev(groups, group_ips)
@@ -874,7 +901,8 @@ class Daemon:
             if reason and g.get('kind') != 'iot':        # IoT devices get no block page
                 for ip in group_ips[g['uuid']]:
                     web_ips[ip] = {'uuid': g['uuid'], 'name': g['name'], 'reason': reason}
-            self.apply(g, group_ips[g['uuid']] if reason else set(), reason)
+            detail = self.block_detail(g['uuid'], day) if reason == 'exhausted' else None
+            self.apply(g, group_ips[g['uuid']] if reason else set(), reason, detail)
         self.web_ips = web_ips
 
         if groups:
@@ -949,6 +977,7 @@ class Daemon:
         uuid = group['uuid']
         if command == 'reset_counters':
             self.usage.reset(day, uuid)
+            self.usage.reset_devices(day, [d['mac'] for d in self.group_devices.get(uuid, [])])
             self.timers[uuid] = GroupTimer()
             self.events.add('reset', uuid)
         else:
@@ -1042,14 +1071,19 @@ class Daemon:
 
     def measure(self, groups, group_ips, reasons, dt, now):
         cfg = self.cfg
-        ip_group = {}
+        ip_group, ip_device = {}, {}
         for uuid, ips in group_ips.items():
             for ip in ips:
                 ip_group.setdefault(ip, set()).add(uuid)
+        for mac, ips in self.device_ips.items():
+            for ip in ips:
+                ip_device.setdefault(ip, set()).add(mac)
         states = parse_states(run([PFCTL, '-ss', '-vv']).stdout) if ip_group else []
         deltas = self.traffic.update(states, ip_group, cfg['interval'])
+        dev_bytes = self.dev_traffic.update(states, ip_device, cfg['interval'])
         threshold = max(1.0, cfg['threshold_kb'] * 1024 * dt / 60.0)
         day = now.date().isoformat()
+        ts = time.time()
         for g in groups:
             uuid = g['uuid']
             if g.get('kind') == 'iot':
@@ -1058,9 +1092,62 @@ class Daemon:
             active = reasons[uuid] is None and dt > 0 and deltas.get(uuid, 0) >= threshold
             timer = self.timers.setdefault(uuid, GroupTimer())
             secs = timer.update(active, dt, cfg['grace_min'] * 60)
+            devices = self.group_devices.get(uuid, [])
+            dev_active = {d['mac']: reasons[uuid] is None and dt > 0 and dev_bytes.get(d['mac'], 0) >= threshold
+                          for d in devices}
+            for d in devices:
+                mac, nbytes = d['mac'], dev_bytes.get(d['mac'], 0)
+                if nbytes or dev_active[mac]:
+                    self.usage.add_device(day, mac, own=dt if dev_active[mac] else 0, nbytes=nbytes,
+                                          active_bytes=nbytes if dev_active[mac] else 0)
+                self.track_session(g, d, dev_active[mac], nbytes, ts, dt)
             if secs:
                 self.usage.add(day, uuid, secs)
+                self.attribute(day, devices, secs, dev_active, dev_bytes)
             self.states[uuid] = reasons[uuid] or timer.state(active)
+
+    def attribute(self, day, devices, secs, dev_active, dev_bytes):
+        """Split the group time over the devices that caused it (equally when several were active)."""
+        macs = ([d['mac'] for d in devices if dev_active.get(d['mac'])]
+                or [d['mac'] for d in devices if dev_bytes.get(d['mac'], 0) > 0]
+                or [d['mac'] for d in devices])
+        for mac in macs:
+            self.usage.add_device(day, mac, seconds=secs / len(macs))
+
+    def track_session(self, group, device, active, nbytes, ts, dt):
+        """A session is a run of activity of one device; it ends after the grace period without activity."""
+        mac = device['mac']
+        grace = max(self.cfg['grace_min'] * 60, 1.5 * self.cfg['interval'])
+        session = self.sessions.get(mac)
+        if active:
+            if session is None:
+                session = self.sessions[mac] = {'start': ts - dt, 'bytes': 0, 'group': group['uuid'],
+                                                'name': device['name']}
+            session['last'] = ts
+            session['bytes'] += nbytes
+        elif session is not None and ts - session['last'] > grace:
+            self.end_session(mac)
+
+    def end_session(self, mac):
+        session = self.sessions.pop(mac, None)
+        if session:
+            self.events.add('session', session['group'], device=session['name'], mac=mac,
+                            start=round(session['start'], 1), end=round(session['last'], 1),
+                            bytes=session['bytes'])
+
+    def device_status(self, uuid, day):
+        """Today's usage of the devices of a group, most time first (for the overview)."""
+        rows = []
+        for d in self.group_devices.get(uuid, []):
+            entry = self.usage.devices.get(day, {}).get(d['mac'])
+            if entry and (entry['s'] > 0 or entry['b'] > 0):
+                rows.append({'name': d['name'], 'mac': d['mac'], 'seconds': entry['s'], 'bytes': entry['b']})
+        return sorted(rows, key=lambda r: (-r['seconds'], -r['bytes']))
+
+    def block_detail(self, uuid, day):
+        """Which devices used the time up: stored with the 'blocked' event for debugging."""
+        rows = [[r['name'], round(r['seconds'])] for r in self.device_status(uuid, day) if r['seconds'] > 0]
+        return {'by_device': rows[:4]} if rows else None
 
     def write_status(self, groups, now, limits, group_ips):
         day = now.date().isoformat()
@@ -1078,6 +1165,7 @@ class Daemon:
                     'extra': self.usage.get_extra(day, g['uuid']),
                     'override': self.usage.get_override(day, g['uuid']),
                     'grace': self.usage.grace_until(g['uuid']) if self.usage.grace_until(g['uuid']) > time.time() else None,
+                    'devices': self.device_status(g['uuid'], day),
                     'ips': sorted(group_ips.get(g['uuid'], ())),
                 } for g in groups
             },
@@ -1142,7 +1230,7 @@ class Daemon:
                 keep.add(name)           # no known addresses: leave the existing client untouched
         self.syncer.configure(settings, {'clients': clients, 'keep': keep})
 
-    def apply(self, group, want, reason):
+    def apply(self, group, want, reason, detail=None):
         table = group['table']
         if not self.set_table(table, want):
             return
@@ -1153,7 +1241,7 @@ class Daemon:
                 label = {'bedtime': 'bedtime', 'manual': 'blocked by a parent',
                          'iot': 'no internet access (IoT)'}.get(reason, 'time is up')
                 log('group "%s": blocked (%s), %d address(es)' % (group['name'], label, len(want)))
-                self.events.add('blocked', group['uuid'], reason=reason)
+                self.events.add('blocked', group['uuid'], reason=reason, **(detail or {}))
             else:
                 log('group "%s": released' % group['name'])
                 if previous is not None:
@@ -1177,6 +1265,8 @@ class Daemon:
                 time.sleep(1)
                 if self.queue_pending():
                     break
+        for mac in list(self.sessions):
+            self.end_session(mac)
         self.syncer.stop()
         pc_web.stop(self.web_servers)
         self.usage.save()
