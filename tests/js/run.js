@@ -17,6 +17,12 @@ function load(file) {
   return {script, markup};
 }
 
+// The real Bootstrap 3 dropdown plugin, in a window that behaves like a touch device (a phone).
+function loadBootstrapDropdown(w) {
+  w.document.documentElement.ontouchstart = null;
+  w.eval(fs.readFileSync(require.resolve('bootstrap/js/dropdown.js'), 'utf8'));
+}
+
 function boot(file, canned, mode, url) {
   const {script, markup} = load(file);
   const dom = new JSDOM('<head><title>Parental Control</title></head><body>' + markup + '</body>',
@@ -24,6 +30,7 @@ function boot(file, canned, mode, url) {
   const w = dom.window;
   const $ = require('jquery')(w);
   w.$ = w.jQuery = $;
+  loadBootstrapDropdown(w);
   const calls = [];
   const relocate = (table) => {
     const bar = $('<div class="actionBar"></div>').insertBefore(table);
@@ -160,6 +167,28 @@ function overviewScenario() {
       $('#period_buttons button[data-period="week"]').trigger('click');
       assert(calls.some((c) => c.startsWith('GET /api/parentalcontrol/service/stats') && c.includes('"period":"week"')), 'period change ignored');
 
+      // the actions menu on a touch device: opens by tap, creates no backdrop layer and the items work
+      const toggle = $('.pc-menu-toggle').first();
+      const menuGroup = toggle.closest('.btn-group');
+      toggle.trigger('click');
+      assert(menuGroup.hasClass('open'), 'the actions menu did not open');
+      assert.strictEqual(toggle.attr('aria-expanded'), 'true');
+      assert.strictEqual($('.dropdown-backdrop').length, 0, 'a touch backdrop must never exist: it swallows taps on the menu');
+      calls.length = 0;
+      $('.dropdown-menu a:contains("Add 60 minutes")').first().trigger('click');
+      assert(calls.some((c) => c.includes('add_time') && c.includes('"minutes":60') && c.includes('"group":"g1"')), 'Add 60 minutes was not sent');
+      assert(!menuGroup.hasClass('open'), 'the menu should close after choosing an action');
+      toggle.trigger('click');
+      assert(menuGroup.hasClass('open'));
+      $('body').trigger('click');
+      assert(!menuGroup.hasClass('open'), 'a tap outside the menu should close it');
+      assert.strictEqual(toggle.attr('aria-expanded'), 'false');
+      toggle.trigger('click');
+      $('body').trigger('touchstart');
+      assert(!menuGroup.hasClass('open'), 'touching outside the menu should close it (iOS sends no click there)');
+      toggle.trigger('click');
+      toggle.trigger('touchstart');
+      assert(menuGroup.hasClass('open'), 'touching the toggle itself must not close the menu before its click');
       $('.dropdown-menu a:contains("Open for today")').first().trigger('click');
       assert(calls.some((c) => c.includes('group_command') && c.includes('"command":"open_day"')), 'open day not sent');
       $('.dropdown-menu a:contains("Block for today")').first().trigger('click');
@@ -192,7 +221,23 @@ function deepLinkScenario(hash, check) {
   });
 }
 
+// Control: why the page does not use Bootstrap's dropdown plugin. On a touch device it covers the page with a
+// full-screen backdrop; with the menu in the normal flow that layer ends up above the menu items.
+function backdropControl() {
+  const dom = new JSDOM('<body><div class="btn-group"><button class="btn dropdown-toggle" data-toggle="dropdown">x</button>' +
+    '<ul class="dropdown-menu"><li><a href="#">item</a></li></ul></div></body>', {runScripts: 'outside-only', pretendToBeVisual: true});
+  const w = dom.window;
+  const $ = require('jquery')(w);
+  w.$ = w.jQuery = $;
+  loadBootstrapDropdown(w);
+  $('.dropdown-toggle').trigger('click');
+  assert.strictEqual($('.dropdown-backdrop').length, 1, 'control: Bootstrap should create a backdrop on a touch device');
+  console.log('ok  control: the Bootstrap dropdown creates a touch backdrop (why we use our own toggle)');
+  w.close();
+}
+
 (async () => {
+  backdropControl();
   for (const mode of ['plain', 'relocate', 'late-relocate']) { await adminScenario(mode); }
   await overviewScenario();
   await deepLinkScenario('#requests', ($, calls) => {

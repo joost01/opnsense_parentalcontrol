@@ -47,6 +47,18 @@ class ViewTests(unittest.TestCase):
             self.assertIn(needle, html)
         self.assertRegex(html, r'<table id="devices_table" class="[^"]*pc-cards')
 
+    def test_actions_menu_does_not_use_bootstrap_dropdown_and_stays_above_any_layer(self):
+        # Bootstrap's dropdown plugin adds a full-screen backdrop on touch devices; together with a statically
+        # positioned menu it swallowed the taps on the menu items (the actions did nothing on a phone).
+        html = read('overview.volt')
+        self.assertNotIn('data-toggle="dropdown"', html)
+        self.assertIn('pc-menu-toggle', html)
+        css = re.search(r'<style>(.*?)</style>', html, re.S).group(1)
+        rule = re.search(r'#overview_root \.dropdown-menu \{([^}]*)\}', css).group(1)
+        self.assertNotIn('position: static', rule)
+        self.assertIn('position: relative', rule)
+        self.assertRegex(rule, r'z-index:\s*1000')
+
     def test_all_views_have_balanced_script_blocks(self):
         for name in os.listdir(VIEWS):
             text = read(name)

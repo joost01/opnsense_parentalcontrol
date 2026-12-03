@@ -116,6 +116,8 @@ Approvals and quick changes usually happen on a phone, so the Overview adapts to
 * buttons and menu items are large tap targets, and Approve/Reject sit side by side;
 * open requests move to the top, the page title shows their number (for example `(2) Parental Control`);
 * the Emergency stop moves to the bottom of the page, away from where thumbs scroll;
+* the **Actions** menu opens by tap and does not rely on Bootstrap's dropdown plugin: on touch devices that plugin
+  adds a full-screen backdrop layer which swallowed the taps on the menu items;
 * the data refreshes when the browser returns to the foreground.
 
 **Shortcuts.** Open the page once on your phone (you have to be logged in to OPNsense, so reach the firewall

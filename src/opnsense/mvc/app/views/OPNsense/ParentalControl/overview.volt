@@ -31,7 +31,8 @@
         #overview_root .pc-req-actions .btn { flex: 1; margin: 0; min-height: 48px; }
         #overview_root .btn-group { display: block; }
         #overview_root .dropdown-toggle { width: 100%; }
-        #overview_root .dropdown-menu { position: static; float: none; width: 100%; box-shadow: none; margin-top: 6px; }
+        #overview_root .dropdown-menu { position: relative; top: auto; left: auto; z-index: 1000; float: none; width: 100%;
+                                        box-shadow: none; margin-top: 6px; }
         #overview_root .dropdown-menu > li > a { padding: 13px 16px; white-space: normal; }
         #overview_root #period_buttons { display: flex; width: 100%; }
         #overview_root #period_buttons .btn { flex: 1; }
@@ -121,6 +122,25 @@
             ajaxCall(svc + "extend_bedtime", {group: uuid, minutes: minutes}, function () { setTimeout(refresh, 1200); });
         }
 
+        // The actions menu is opened by our own handler instead of Bootstrap's dropdown plugin: on touch devices that
+        // plugin puts a full-screen backdrop over the page, which swallowed the taps on the menu items.
+        $(document).on("click", ".pc-menu-toggle", function (e) {
+            e.stopPropagation();
+            const group = $(this).closest(".btn-group");
+            const wasOpen = group.hasClass("open");
+            $(".btn-group.open").removeClass("open").find(".pc-menu-toggle").attr("aria-expanded", "false");
+            if (!wasOpen) { group.addClass("open"); $(this).attr("aria-expanded", "true"); }
+        });
+        function closeMenus() {
+            $(".btn-group.open").removeClass("open").find(".pc-menu-toggle").attr("aria-expanded", "false");
+        }
+        // a tap anywhere outside the open menu closes it (touchstart too: iOS sends no click for taps on empty space)
+        $(document).on("click touchstart", function (e) {
+            if (!$(e.target).closest(".btn-group.open").length) { closeMenus(); }
+        });
+        // choosing an action closes the menu
+        $(document).on("click", ".btn-group.open .dropdown-menu a", closeMenus);
+
         function actionMenu(row) {
             const menu = $('<ul class="dropdown-menu">');
             [15, 30, 60].forEach(function (n) {
@@ -149,7 +169,7 @@
                 stdDialogConfirm(T.resetCounters, T.confirmReset, T.yes, T.no, function () { command(row.uuid, "reset_counters"); });
             })));
             return $('<div class="btn-group">')
-                .append($('<button type="button" class="btn btn-xs btn-default dropdown-toggle" data-toggle="dropdown">')
+                .append($('<button type="button" class="btn btn-xs btn-default dropdown-toggle pc-menu-toggle" aria-haspopup="true">')
                     .prop("disabled", !row.enabled).text(T.actions + " ").append('<span class="caret"></span>'))
                 .append(menu);
         }
