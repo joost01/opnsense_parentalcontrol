@@ -38,7 +38,11 @@ jobs:
           usesh: true
           prepare: |
             pkg install -y git gmake python3
-            pkg install -y py3-yaml || (python3 -m ensurepip && pip install pyyaml)
+            python3 -m ensurepip
+            python3 -m pip install --root-user-action=ignore pyyaml
+#          prepare: |
+#            pkg install -y git gmake python3
+#            pkg install -y py3-yaml || (python3 -m ensurepip && pip install pyyaml)
           run: |
             # 1. Haal de bijbehorende OPNsense plugins build-omgeving op
             git clone --depth 1 --branch ${{ matrix.plugins_branch }} https://github.com /tmp/opnsense-plugins
