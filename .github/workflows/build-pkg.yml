@@ -17,11 +17,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Huidige nieuwste OPNsense (26.7)
           - opnsense_version: "26.7"
             freebsd_release: "15.1"
             plugins_branch: "master"
-          # Vorige release (26.1) & basis voor oudere FreeBSD 14 installaties
           - opnsense_version: "26.1"
             freebsd_release: "14.3"
             plugins_branch: "stable/26.1"
@@ -30,6 +28,25 @@ jobs:
     steps:
       - name: Checkout parentalcontrol repository
         uses: actions/checkout@v4
+        with:
+          path: plugin-src
+
+      - name: Checkout OPNsense plugins build-omgeving
+        uses: actions/checkout@v4
+        with:
+          repository: opnsense/plugins
+          ref: ${{ matrix.plugins_branch }}
+          path: opnsense-plugins
+
+      - name: Bereid plugin-map voor op Ubuntu
+        run: |
+          TARGET_DIR="opnsense-plugins/${PLUGIN_CATEGORY}/${PLUGIN_NAME}"
+          mkdir -p "${TARGET_DIR}"
+          cp -R plugin-src/src "${TARGET_DIR}/"
+          [ -d plugin-src/scripts ] && cp -R plugin-src/scripts "${TARGET_DIR}/"
+          [ -f plugin-src/Makefile ] && cp plugin-src/Makefile "${TARGET_DIR}/"
+          [ -f plugin-src/pkg-descr ] && cp plugin-src/pkg-descr "${TARGET_DIR}/"
+          [ -f plugin-src/pkg-plist ] && cp plugin-src/pkg-plist "${TARGET_DIR}/"
 
       - name: Build package in FreeBSD ${{ matrix.freebsd_release }} VM
         uses: vmactions/freebsd-vm@v1
@@ -37,28 +54,13 @@ jobs:
           release: ${{ matrix.freebsd_release }}
           usesh: true
           prepare: |
-            pkg install -y git gmake python3
+            pkg install -y gmake python3
             python3 -m ensurepip
             python3 -m pip install --root-user-action=ignore pyyaml
           run: |
-            # 1. Haal de bijbehorende OPNsense plugins build-omgeving op
-            git clone --depth 1 --branch ${{ matrix.plugins_branch }} https://github.com /tmp/opnsense-plugins
-            
-            # 2. Maak de plugin-map aan en kopieer alle benodigde bestanden
-            TARGET_DIR="/tmp/opnsense-plugins/${PLUGIN_CATEGORY}/${PLUGIN_NAME}"
-            mkdir -p "${TARGET_DIR}"
-            
-            cp -R ./src "${TARGET_DIR}/"
-            [ -d ./scripts ] && cp -R ./scripts "${TARGET_DIR}/"
-            [ -f ./Makefile ] && cp ./Makefile "${TARGET_DIR}/"
-            [ -f ./pkg-descr ] && cp ./pkg-descr "${TARGET_DIR}/"
-            [ -f ./pkg-plist ] && cp ./pkg-plist "${TARGET_DIR}/"
-            
-            # 3. Bouw het .pkg bestand
-            cd "${TARGET_DIR}"
+            cd "opnsense-plugins/${PLUGIN_CATEGORY}/${PLUGIN_NAME}"
             make package
             
-            # 4. Hernoem het pakket zodat de OPNsense-versie duidelijk in de bestandsnaam staat
             mkdir -p "${GITHUB_WORKSPACE}/output"
             for pkgfile in work/pkg/*.pkg; do
               base=$(basename "$pkgfile" .pkg)
@@ -71,7 +73,6 @@ jobs:
           name: os-${{ env.PLUGIN_NAME }}-opnsense-${{ matrix.opnsense_version }}
           path: output/*.pkg
 
-  # Maakt automatisch een GitHub Release aan als je een versie-tag pusht (bijv. v0.1)
   release:
     needs: build
     if: startsWith(github.ref, 'refs/tags/v')
