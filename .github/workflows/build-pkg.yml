@@ -21,12 +21,10 @@ jobs:
           - opnsense_version: "26.7"
             freebsd_release: "15.1"
             plugins_branch: "stable/26.7"
-            py_yaml: "py313-yaml"
           # Vorige release (26.1) & basis voor oudere FreeBSD 14 installaties
           - opnsense_version: "26.1"
             freebsd_release: "14.3"
             plugins_branch: "stable/26.1"
-            py_yaml: "py311-yaml"
 
     name: Build voor OPNsense ${{ matrix.opnsense_version }}
     steps:
@@ -39,7 +37,8 @@ jobs:
           release: ${{ matrix.freebsd_release }}
           usesh: true
           prepare: |
-            pkg install -y git gmake ${{ matrix.py_yaml }}
+            pkg install -y git gmake python3
+            pkg install -y py3-yaml || (python3 -m ensurepip && pip install pyyaml)
           run: |
             # 1. Haal de bijbehorende OPNsense plugins build-omgeving op
             git clone --depth 1 --branch ${{ matrix.plugins_branch }} https://github.com /tmp/opnsense-plugins
@@ -71,7 +70,7 @@ jobs:
           name: os-${{ env.PLUGIN_NAME }}-opnsense-${{ matrix.opnsense_version }}
           path: output/*.pkg
 
-  # Maakt automatisch een GitHub Release aan als je een versie-tag pusht (bijv. v0.1.0)
+  # Maakt automatisch een GitHub Release aan als je een versie-tag pusht (bijv. v0.1)
   release:
     needs: build
     if: startsWith(github.ref, 'refs/tags/v')
