@@ -43,10 +43,10 @@ jobs:
           TARGET_DIR="opnsense-plugins/${PLUGIN_CATEGORY}/${PLUGIN_NAME}"
           mkdir -p "${TARGET_DIR}"
           cp -R plugin-src/src "${TARGET_DIR}/"
-          [ -d plugin-src/scripts ] && cp -R plugin-src/scripts "${TARGET_DIR}/"
-          [ -f plugin-src/Makefile ] && cp plugin-src/Makefile "${TARGET_DIR}/"
-          [ -f plugin-src/pkg-descr ] && cp plugin-src/pkg-descr "${TARGET_DIR}/"
-          [ -f plugin-src/pkg-plist ] && cp plugin-src/pkg-plist "${TARGET_DIR}/"
+          if [ -d plugin-src/scripts ]; then cp -R plugin-src/scripts "${TARGET_DIR}/"; fi
+          if [ -f plugin-src/Makefile ]; then cp plugin-src/Makefile "${TARGET_DIR}/"; fi
+          if [ -f plugin-src/pkg-descr ]; then cp plugin-src/pkg-descr "${TARGET_DIR}/"; fi
+          if [ -f plugin-src/pkg-plist ]; then cp plugin-src/pkg-plist "${TARGET_DIR}/"; fi
 
       - name: Build package in FreeBSD ${{ matrix.freebsd_release }} VM
         uses: vmactions/freebsd-vm@v1
