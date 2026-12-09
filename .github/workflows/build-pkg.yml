@@ -40,7 +40,7 @@ jobs:
 
       - name: Bereid plugin-map voor op Ubuntu
         run: |
-          TARGET_DIR="opnsense-plugins/${PLUGIN_CATEGORY}/${PLUGIN_NAME}"
+          TARGET_DIR="opnsense-plugins/${{ env.PLUGIN_CATEGORY }}/${{ env.PLUGIN_NAME }}"
           mkdir -p "${TARGET_DIR}"
           cp -R plugin-src/src "${TARGET_DIR}/"
           if [ -d plugin-src/scripts ]; then cp -R plugin-src/scripts "${TARGET_DIR}/"; fi
@@ -58,7 +58,7 @@ jobs:
             python3 -m ensurepip
             python3 -m pip install --root-user-action=ignore pyyaml
           run: |
-            cd "opnsense-plugins/${PLUGIN_CATEGORY}/${PLUGIN_NAME}"
+            cd "opnsense-plugins/${{ env.PLUGIN_CATEGORY }}/${{ env.PLUGIN_NAME }}"
             make package
             
             mkdir -p "${GITHUB_WORKSPACE}/output"
