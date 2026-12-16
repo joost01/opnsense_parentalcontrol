@@ -1076,3 +1076,95 @@ msgstr "De daemon draait niet."
 
 msgid "Could not load the data."
 msgstr "De gegevens konden niet worden geladen."
+
+#: src/opnsense/mvc/app/controllers/OPNsense/ParentalControl/Api/BackupController.php
+msgid "The backup could not be created."
+msgstr "De backup kon niet worden gemaakt."
+
+#: src/opnsense/mvc/app/controllers/OPNsense/ParentalControl/Api/BackupController.php
+msgid "The file could not be uploaded."
+msgstr "Het bestand kon niet worden geüpload."
+
+#: src/opnsense/mvc/app/controllers/OPNsense/ParentalControl/Api/BackupController.php src/opnsense/mvc/app/views/OPNsense/ParentalControl/administration.volt
+msgid "The backup could not be restored."
+msgstr "De backup kon niet worden hersteld."
+
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/administration.volt
+msgid "Restore backup"
+msgstr "Backup herstellen"
+
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/administration.volt
+msgid "Replace the current configuration and usage history with this backup? The plugin is restarted afterwards."
+msgstr "De huidige configuratie en gebruiksgeschiedenis vervangen door deze backup? Vervolgens wordt de plugin herstart."
+
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/administration.volt
+msgid "Choose a backup archive first."
+msgstr "Kies eerst een backuparchief."
+
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/administration.volt
+msgid "The backup was restored."
+msgstr "De backup is hersteld."
+
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/administration.volt
+msgid "Backup & Restore"
+msgstr "Backup & herstel"
+
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/administration.volt
+msgid "A backup contains all plugin configuration (groups, devices, bedtimes, time budgets, website profiles and general settings) together with the usage history (time per group, extra time requests and the event log). System logs, DHCP leases and the firewall state are not included."
+msgstr "Een backup bevat alle pluginconfiguratie (groepen, apparaten, bedtijden, tijdbudgetten, websiteprofielen en algemene instellingen) samen met de gebruiksgeschiedenis (tijd per groep, verzoeken om extra tijd en het gebeurtenissenlog). Systeemlogs, DHCP-leases en de firewallstatus zijn niet inbegrepen."
+
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/administration.volt
+msgid "Download backup"
+msgstr "Backup downloaden"
+
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/administration.volt
+msgid "Restoring replaces the current configuration and usage history with the contents of the backup and restarts the plugin. A copy of the data from before the restore is kept in /var/backups/parentalcontrol."
+msgstr "Herstellen vervangt de huidige configuratie en gebruiksgeschiedenis door de inhoud van de backup en herstart de plugin. Een kopie van de gegevens van vóór het herstel blijft bewaard in /var/backups/parentalcontrol."
+
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/administration.volt
+msgid "Backup archive"
+msgstr "Backuparchief"
+
+#: src/opnsense/scripts/OPNsense/ParentalControl/pc_backup.py
+msgid "The backup was restored. The plugin was restarted."
+msgstr "De backup is hersteld. De plugin is herstart."
+
+#: src/opnsense/scripts/OPNsense/ParentalControl/pc_backup.py
+msgid "The backup file does not exist."
+msgstr "Het backupbestand bestaat niet."
+
+#: src/opnsense/scripts/OPNsense/ParentalControl/pc_backup.py
+msgid "The configuration in the backup has an unexpected structure."
+msgstr "De configuratie in de backup heeft een onverwachte structuur."
+
+#: src/opnsense/scripts/OPNsense/ParentalControl/pc_backup.py
+msgid "Usage: pc_backup.py create | restore <archive>"
+msgstr "Gebruik: pc_backup.py create | restore <archief>"
+
+#: src/opnsense/scripts/OPNsense/ParentalControl/pc_backup.py
+msgid "The configuration could not be read."
+msgstr "De configuratie kon niet worden gelezen."
+
+#: src/opnsense/scripts/OPNsense/ParentalControl/pc_backup.py
+msgid "The file is not a valid parental control backup archive."
+msgstr "Het bestand is geen geldig parental control backuparchief."
+
+#: src/opnsense/scripts/OPNsense/ParentalControl/pc_backup.py
+msgid "This file is not a parental control backup."
+msgstr "Dit bestand is geen parental control backup."
+
+#: src/opnsense/scripts/OPNsense/ParentalControl/pc_backup.py
+msgid "The configuration in the backup is damaged."
+msgstr "De configuratie in de backup is beschadigd."
+
+#: src/opnsense/scripts/OPNsense/ParentalControl/pc_backup.py
+msgid "The restore failed (%s). A copy of the data from before the restore is in %s."
+msgstr "Het herstel is mislukt (%s). Een kopie van de gegevens van vóór het herstel staat in %s."
+
+#: src/opnsense/scripts/OPNsense/ParentalControl/pc_backup.py
+msgid "The backup contains an unexpected file (%s)."
+msgstr "De backup bevat een onverwacht bestand (%s)."
+
+#: src/opnsense/scripts/OPNsense/ParentalControl/pc_backup.py
+msgid "%s in the backup is damaged."
+msgstr "%s in de backup is beschadigd."

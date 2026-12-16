@@ -10,6 +10,18 @@ msgstr ""
 msgid "Parental control"
 msgstr ""
 
+#: src/opnsense/mvc/app/controllers/OPNsense/ParentalControl/Api/BackupController.php
+msgid "The backup could not be created."
+msgstr ""
+
+#: src/opnsense/mvc/app/controllers/OPNsense/ParentalControl/Api/BackupController.php
+msgid "The file could not be uploaded."
+msgstr ""
+
+#: src/opnsense/mvc/app/controllers/OPNsense/ParentalControl/Api/BackupController.php src/opnsense/mvc/app/views/OPNsense/ParentalControl/administration.volt
+msgid "The backup could not be restored."
+msgstr ""
+
 #: src/opnsense/mvc/app/controllers/OPNsense/ParentalControl/Api/ServiceController.php
 msgid "Invalid input."
 msgstr ""
@@ -695,6 +707,22 @@ msgid "Remove all items this plugin created in the filter backend (clients, grou
 msgstr ""
 
 #: src/opnsense/mvc/app/views/OPNsense/ParentalControl/administration.volt
+msgid "Restore backup"
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/administration.volt
+msgid "Replace the current configuration and usage history with this backup? The plugin is restarted afterwards."
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/administration.volt
+msgid "Choose a backup archive first."
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/administration.volt
+msgid "The backup was restored."
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/administration.volt
 msgid "General"
 msgstr ""
 
@@ -712,6 +740,10 @@ msgstr ""
 
 #: src/opnsense/mvc/app/views/OPNsense/ParentalControl/administration.volt
 msgid "Website profiles"
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/administration.volt
+msgid "Backup & Restore"
 msgstr ""
 
 #: src/opnsense/mvc/app/views/OPNsense/ParentalControl/administration.volt
@@ -764,6 +796,22 @@ msgstr ""
 
 #: src/opnsense/mvc/app/views/OPNsense/ParentalControl/administration.volt
 msgid "Blocked categories"
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/administration.volt
+msgid "A backup contains all plugin configuration (groups, devices, bedtimes, time budgets, website profiles and general settings) together with the usage history (time per group, extra time requests and the event log). System logs, DHCP leases and the firewall state are not included."
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/administration.volt
+msgid "Download backup"
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/administration.volt
+msgid "Restoring replaces the current configuration and usage history with the contents of the backup and restarts the plugin. A copy of the data from before the restore is kept in /var/backups/parentalcontrol."
+msgstr ""
+
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/administration.volt
+msgid "Backup archive"
 msgstr ""
 
 #: src/opnsense/mvc/app/views/OPNsense/ParentalControl/administration.volt
@@ -1272,6 +1320,50 @@ msgstr ""
 
 #: src/opnsense/scripts/OPNsense/ParentalControl/pc_backends.py
 msgid "waiting for the first synchronisation"
+msgstr ""
+
+#: src/opnsense/scripts/OPNsense/ParentalControl/pc_backup.py
+msgid "The backup was restored. The plugin was restarted."
+msgstr ""
+
+#: src/opnsense/scripts/OPNsense/ParentalControl/pc_backup.py
+msgid "The backup file does not exist."
+msgstr ""
+
+#: src/opnsense/scripts/OPNsense/ParentalControl/pc_backup.py
+msgid "The configuration in the backup has an unexpected structure."
+msgstr ""
+
+#: src/opnsense/scripts/OPNsense/ParentalControl/pc_backup.py
+msgid "Usage: pc_backup.py create | restore <archive>"
+msgstr ""
+
+#: src/opnsense/scripts/OPNsense/ParentalControl/pc_backup.py
+msgid "The configuration could not be read."
+msgstr ""
+
+#: src/opnsense/scripts/OPNsense/ParentalControl/pc_backup.py
+msgid "The file is not a valid parental control backup archive."
+msgstr ""
+
+#: src/opnsense/scripts/OPNsense/ParentalControl/pc_backup.py
+msgid "This file is not a parental control backup."
+msgstr ""
+
+#: src/opnsense/scripts/OPNsense/ParentalControl/pc_backup.py
+msgid "The configuration in the backup is damaged."
+msgstr ""
+
+#: src/opnsense/scripts/OPNsense/ParentalControl/pc_backup.py
+msgid "The restore failed (%s). A copy of the data from before the restore is in %s."
+msgstr ""
+
+#: src/opnsense/scripts/OPNsense/ParentalControl/pc_backup.py
+msgid "The backup contains an unexpected file (%s)."
+msgstr ""
+
+#: src/opnsense/scripts/OPNsense/ParentalControl/pc_backup.py
+msgid "%s in the backup is damaged."
 msgstr ""
 
 #: src/opnsense/scripts/OPNsense/ParentalControl/pc_common.py

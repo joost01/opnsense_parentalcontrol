@@ -9,7 +9,12 @@
             testNotification: "{{ lang._('Test notification') }}", notificationSent: "{{ lang._('Test notification sent.') }}",
             sendFailed: "{{ lang._('Sending failed.') }}", addFailed: "{{ lang._('Adding failed.') }}", close: "{{ lang._('Close') }}",
             cleanup: "{{ lang._('Remove items from filter backend') }}", yes: "{{ lang._('Yes') }}", no: "{{ lang._('No') }}", removed: "{{ lang._('Items removed.') }}",
-            confirmCleanup: "{{ lang._('Remove all items this plugin created in the filter backend (clients, groups and rules)? Items you created yourself are not touched.') }}"
+            confirmCleanup: "{{ lang._('Remove all items this plugin created in the filter backend (clients, groups and rules)? Items you created yourself are not touched.') }}",
+            restoreBackup: "{{ lang._('Restore backup') }}",
+            confirmRestore: "{{ lang._('Replace the current configuration and usage history with this backup? The plugin is restarted afterwards.') }}",
+            pickBackupFile: "{{ lang._('Choose a backup archive first.') }}",
+            restored: "{{ lang._('The backup was restored.') }}",
+            restoreFailed: "{{ lang._('The backup could not be restored.') }}"
         };
 
         mapDataToFormUI({"frm_general_settings": base + "get"}).done(function () {
@@ -53,6 +58,43 @@
             saveGeneral(function () {
                 ajaxCall("/api/parentalcontrol/service/reconfigure", {}, function () {
                     $("#applyAct_progress").removeClass("fa fa-spinner fa-pulse");
+                });
+            });
+        });
+
+        $("#backupDownloadAct").click(function () {
+            window.location.href = "/api/parentalcontrol/backup/download";
+        });
+
+        function backupMessage(kind, text) {
+            $("#backup_msg").removeClass("hidden alert-success alert-danger alert-warning")
+                .addClass("alert-" + kind).text(text);
+        }
+
+        $(document).on("click", "#backupRestoreAct", function () {
+            const file = $("#backupFile")[0].files[0];
+            if (!file) {
+                backupMessage("warning", T.pickBackupFile);
+                return;
+            }
+            stdDialogConfirm(T.restoreBackup, T.confirmRestore, T.yes, T.no, function () {
+                const form = new FormData();
+                form.append("backupfile", file);
+                $("#backup_msg").addClass("hidden");
+                $("#backupRestore_progress").removeClass("hidden");
+                $.ajax({
+                    type: "POST", url: "/api/parentalcontrol/backup/restore",
+                    data: form, processData: false, contentType: false, dataType: "json",
+                    complete: function (data) {
+                        const result = data.responseJSON || {};
+                        $("#backupRestore_progress").addClass("hidden");
+                        if (result.status === "restored") {
+                            backupMessage("success", result.message || T.restored);
+                            setTimeout(function () { window.location.reload(); }, 2500);
+                        } else {
+                            backupMessage("danger", result.message || T.restoreFailed);
+                        }
+                    }
                 });
             });
         });
@@ -145,6 +187,7 @@
     <li><a data-toggle="tab" href="#bedtimes">{{ lang._('Bedtimes') }}</a></li>
     <li><a data-toggle="tab" href="#budgets">{{ lang._('Time budgets') }}</a></li>
     <li><a data-toggle="tab" href="#profiles">{{ lang._('Website profiles') }}</a></li>
+    <li><a data-toggle="tab" href="#backup">{{ lang._('Backup & Restore') }}</a></li>
 </ul>
 
 <div class="tab-content content-box">
@@ -295,6 +338,29 @@
             </tr>
             </tfoot>
         </table>
+    </div>
+    <div id="backup" class="tab-pane fade in">
+        <div class="col-md-12" style="padding: 1em 0 0.5em 0;">
+            <p>{{ lang._('A backup contains all plugin configuration (groups, devices, bedtimes, time budgets, website profiles and general settings) together with the usage history (time per group, extra time requests and the event log). System logs, DHCP leases and the firewall state are not included.') }}</p>
+            <p>
+                <button class="btn btn-primary" id="backupDownloadAct" type="button">
+                    <span class="fa fa-download fa-fw"></span> {{ lang._('Download backup') }}
+                </button>
+            </p>
+            <hr/>
+            <p class="text-warning">{{ lang._('Restoring replaces the current configuration and usage history with the contents of the backup and restarts the plugin. A copy of the data from before the restore is kept in /var/backups/parentalcontrol.') }}</p>
+            <div class="form-group" style="max-width: 30em;">
+                <label for="backupFile">{{ lang._('Backup archive') }}</label>
+                <input type="file" id="backupFile" accept=".tar.gz,.tgz" class="form-control"/>
+            </div>
+            <p>
+                <button class="btn btn-danger" id="backupRestoreAct" type="button">
+                    <span class="fa fa-upload fa-fw"></span> {{ lang._('Restore backup') }}
+                </button>
+                <i id="backupRestore_progress" class="fa fa-spinner fa-pulse hidden"></i>
+            </p>
+            <div id="backup_msg" class="alert hidden"></div>
+        </div>
     </div>
 </div>
 

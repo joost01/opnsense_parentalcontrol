@@ -22,13 +22,14 @@ time, DNS enforcement and website profiles with SafeSearch.
 | Filter backends: AdGuard Home (full), Unbound on this firewall (SafeSearch, categories, own domains; no external DNS filter needed), Pi-hole v6 (groups and own domains, experimental) | done |
 | Overview with a detail panel per group: time per day, most used apps, most visited sites, block history, recent activity (day/week/month) | done (apps and sites need the AdGuard Home query log) |
 | Emergency stop (GUI and `configctl parentalcontrol emergency`), clean-up of backend items when disabling, and before removal of the package | done |
+| Backup and restore of all plugin data (configuration and usage history) on the Administration page, next to the generic OPNsense backup | done |
 
 ## Pages
 
 Under **Services > Parental Control**:
 
 * **Overview**: status per group, day controls, requests, details per group (click a group) and the **Emergency stop**. The page is responsive and meant to be used on a phone as well (see below).
-* **Administration**: General, Groups, Devices, Bedtimes, Time budgets and Website profiles.
+* **Administration**: General, Groups, Devices, Bedtimes, Time budgets, Website profiles and **Backup & Restore**.
 * **Log File**: the log of the daemon (standard OPNsense log viewer).
 
 ## How it works
@@ -159,6 +160,23 @@ if it is rejected. Repair by hand: `configctl parentalcontrol syslogsetup`, or r
 * **Remove items from filter backend** (Administration, General): removes everything the plugin created in the
   backend (clients, groups, rules, the Unbound file). Your own items are not touched. This also happens when you
   disable the plugin and apply, and before the package is removed (`scripts/pre-deinstall.sh`).
+
+## Backup and restore
+
+On the Administration page (tab **Backup & Restore**) you can download a backup of all plugin data and restore
+it later, independently of the generic OPNsense backup:
+
+* **The backup** is a `.tar.gz` with the complete plugin configuration (the `OPNsense/ParentalControl` section
+  of `config.xml`: groups, devices, bedtimes, time budgets, website profiles and general settings) and the
+  persistent state from `/var/db/parentalcontrol`: the usage history (`usage.json`), extra time requests
+  (`requests.json`) and the event log (`events.jsonl`). System logs, DHCP leases and the firewall state are
+  not part of it; queued commands are deliberately left out so they cannot run twice.
+* **Restoring** replaces the plugin section of the configuration and the state files, and restarts the plugin.
+  Everything is validated first (archive structure, XML, JSON); an invalid backup changes nothing. Before any
+  change, a copy of the current configuration and state is kept in `/var/backups/parentalcontrol`
+  (`config-prev.xml` and `state-prev/`), so a restore can be undone by hand.
+* The same works from a shell: `configctl parentalcontrol backupcreate` prints the archive path; restore with
+  `pc_backup.py restore <archive>` (as root).
 
 ## Limitations
 
