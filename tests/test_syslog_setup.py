@@ -1,6 +1,5 @@
 """syslog_setup.sh: exactly one local log definition, validated, and never a broken syslog-ng."""
 import os
-import shutil
 import stat
 import subprocess
 import tempfile
@@ -19,10 +18,31 @@ CORE_DEFINITION = '''destination d_local_parentalcontrol {
     );
 };
 '''
+# what the plugin shipped before: filter + destination + log in one file. On
+# OPNsense 26.x the syslog-ng-local.conf template generates the destination
+# and log path for every file in Syslog/local/ itself, so this duplicates the
+# object id and syslog-ng refuses the whole config.
+LEGACY_DEFINITION = '''filter f_local_parentalcontrol {
+    program("parentalcontrold");
+};
+destination d_local_parentalcontrol {
+    file("/var/log/parentalcontrol/parentalcontrol_${YEAR}${MONTH}${DAY}.log" create-dirs(yes));
+};
+log {
+    source(s_all);
+    filter(f_local_parentalcontrol);
+    destination(d_local_parentalcontrol);
+};
+'''
 FAKE_CONFIGCTL = '''#!/bin/sh
 [ "$1 $2 $3" = "template reload OPNsense/Syslog" ] || exit 0
 out="$PC_GEN_DIR/syslog-ng-local.conf"
 cat "$PC_TPL_DIR"/*.conf > "$out" 2>/dev/null || : > "$out"
+# the template generates a destination and log path for every file in local/
+for f in "$PC_TPL_DIR"/*.conf; do
+    [ -e "$f" ] || continue
+    cat "$FAKE_CORE_FILE" >> "$out"
+done
 [ "$FAKE_CORE_GENERATES" = "1" ] && cat "$FAKE_CORE_FILE" >> "$out"
 echo regenerate >> "$FAKE_LOG"
 '''
@@ -93,12 +113,18 @@ class SyslogSetupTests(unittest.TestCase):
         self.assertNotIn('syslog-ng', ' '.join(self.calls()))         # and no restart
 
     def test_repairs_the_duplicate_definition_from_the_field(self):
-        # state of the reported failure: our file is installed AND the core generates the same objects
-        shutil.copy(SAMPLE, self.tpl)
-        result = self.run_script(FAKE_CORE_GENERATES=1)
+        # state of the reported failure: the old full file (filter + destination + log)
+        # is installed while OPNsense generates the same objects for it, so the
+        # rendered config defines the destination twice and syslog-ng refuses it
+        with open(self.tpl, 'w') as handle:
+            handle.write(LEGACY_DEFINITION)
+        result = self.run_script()
         self.assertEqual(result.returncode, 0, result.stdout)
-        self.assertFalse(os.path.exists(self.tpl))
-        self.assertEqual(self.definitions(), 1)
+        # the full file is replaced by the filter-only definition
+        with open(self.tpl) as handle:
+            self.assertNotIn('destination d_local_parentalcontrol', handle.read())
+        self.assertEqual(self.definitions(), 1)                       # only the generated one remains
+        self.assertIn('installed', result.stdout)
 
     def test_rolls_back_when_syslog_ng_rejects_the_result(self):
         result = self.run_script(FAKE_SYNTAX_FAIL=1)
@@ -130,14 +156,16 @@ class SyslogSetupTests(unittest.TestCase):
     def test_unknown_command_is_rejected(self):
         self.assertEqual(self.run_script('explode').returncode, 2)
 
-    def test_the_shipped_definition_uses_the_log_viewer_format(self):
+    def test_the_shipped_definition_only_defines_the_filter(self):
+        # OPNsense generates the destination and the log path for every file in
+        # Syslog/local/ itself; shipping them here too duplicates the object id
+        # and syslog-ng rejects the whole config
         with open(SAMPLE) as handle:
             text = handle.read()
-        self.assertEqual(text.count('destination d_local_parentalcontrol'), 1)
         self.assertEqual(text.count('filter f_local_parentalcontrol'), 1)
-        self.assertIn('flags(syslog-protocol)', text)                  # the format of the OPNsense log viewer
         self.assertIn('program("parentalcontrold")', text)
-        self.assertIn('/var/log/parentalcontrol/parentalcontrol_${YEAR}${MONTH}${DAY}.log', text)
+        self.assertNotIn('destination d_local_parentalcontrol', text)
+        self.assertNotIn('log {', text)
 
     def test_the_plugin_no_longer_ships_the_definition_as_an_always_active_template(self):
         templates = os.path.join(ROOT_DIR, 'src', 'opnsense', 'service', 'templates')

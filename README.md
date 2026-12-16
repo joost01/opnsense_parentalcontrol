@@ -141,13 +141,15 @@ approve a request from a phone. The widget uses the framework of the current das
 ## Logging
 
 The daemon logs to syslog as `parentalcontrold`; the **Log File** page shows `/var/log/parentalcontrol/`.
-The local syslog-ng definition for that file (`syslog-local.conf`) is **not** installed blindly, because newer
-OPNsense versions or other files may already define it, and a duplicate object stops syslog-ng from starting
-(`duplicate destination definition`). `syslog_setup.sh` (run by the package, by `install-dev.sh` and as
-`configctl parentalcontrol syslogsetup`) therefore removes our definition, regenerates the configuration, installs
-ours only if nothing else defines `d_local_parentalcontrol`, validates the complete configuration with
-`syslog-ng --syntax-only` and rolls back if it is rejected. Repair by hand: `configctl parentalcontrol syslogsetup`,
-or remove `/usr/local/opnsense/service/templates/OPNsense/Syslog/local/parentalcontrol.conf` and run
+The local syslog-ng definition for that file (`syslog-local.conf`) defines **only the filter**: OPNsense's
+`syslog-ng-local.conf` template generates the destination and log path for every file in `Syslog/local/`
+itself. It is **not** installed blindly, because newer OPNsense versions or other files may already define it,
+and a duplicate object stops syslog-ng from starting (`duplicate destination definition`). `syslog_setup.sh`
+(run by the package, by `install-dev.sh` and as `configctl parentalcontrol syslogsetup`) therefore removes our
+definition, regenerates the configuration, installs ours only if nothing else defines
+`d_local_parentalcontrol`, validates the complete configuration with `syslog-ng --syntax-only` and rolls back
+if it is rejected. Repair by hand: `configctl parentalcontrol syslogsetup`, or remove
+`/usr/local/opnsense/service/templates/OPNsense/Syslog/local/parentalcontrol.conf` and run
 `configctl template reload OPNsense/Syslog && service syslog-ng restart`.
 
 ## Emergency stop and clean-up
