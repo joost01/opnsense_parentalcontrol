@@ -2,12 +2,16 @@
  * Dashboard widget for Parental Control (OPNsense lobby): open requests for extra time with Approve/Reject
  * buttons, and the status of every group with its remaining time. All data comes from the plugin's own API.
  * The strings come from Metadata/ParentalControl.xml (this.translations).
+ *
+ * BaseWidget is provided by the dashboard itself as a global: OPNsense loads it with a
+ * plain script tag and the file has no module exports (the core widgets extend it the
+ * same way). Importing it here would break the whole module in the browser, so there
+ * must be no import statement in this file.
  */
-import BaseWidget from "./BaseWidget.js";
 
 export default class ParentalControl extends BaseWidget {
-    constructor() {
-        super();
+    constructor(config) {
+        super(config);
         this.tickTimeout = 10;
         this.api = "/api/parentalcontrol/service/";
     }

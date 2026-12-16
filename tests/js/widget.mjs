@@ -1,4 +1,8 @@
 // Runs the dashboard widget in jsdom with a stub of OPNsense's BaseWidget and the ajax helpers.
+// OPNsense loads BaseWidget.js with a plain script tag: it defines a global class without
+// module exports, and the dashboard manager instantiates widgets with a config and hands the
+// metadata translations over with setTranslations(). The stub below mirrors exactly that, so
+// this test fails if the widget ever imports BaseWidget as a module again.
 import { JSDOM } from 'jsdom';
 import { createRequire } from 'module';
 import { pathToFileURL, fileURLToPath } from 'url';
@@ -19,15 +23,16 @@ for (const m of block.matchAll(/<(\w+)>([^<]*)<\/\1>/g)) { translations[m[1]] = 
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'widget-'));
 fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
-fs.writeFileSync(path.join(tmp, 'BaseWidget.js'),
-  'export default class BaseWidget { constructor() { this.translations = globalThis.__translations; } }');
 fs.copyFileSync(path.join(widgets, 'ParentalControl.js'), path.join(tmp, 'ParentalControl.js'));
 
 const dom = new JSDOM('<body></body>', { pretendToBeVisual: true });
 const $ = require('jquery')(dom.window);
 globalThis.$ = $;
 globalThis.document = dom.window.document;
-globalThis.__translations = translations;
+globalThis.BaseWidget = class BaseWidget {
+    constructor(config) { this.config = config; this.translations = {}; }
+    setTranslations(translations) { this.translations = translations; }
+};
 const { default: Widget } = await import(pathToFileURL(path.join(tmp, 'ParentalControl.js')).href);
 
 const USAGE = { running: true, dates: ['2026-10-20', '2026-10-21'], rows: [
@@ -46,7 +51,10 @@ function setup(usage, requests, failing) {
   const reply = (url) => (url.endsWith('/usage') ? usage : url.endsWith('/requests') ? requests : { status: 'ok' });
   globalThis.ajaxGet = (url, data, cb) => { calls.push('GET ' + url); cb(failing ? null : reply(url), failing ? 'error' : 'success'); };
   globalThis.ajaxCall = (url, data, cb) => { calls.push('POST ' + url + ' ' + JSON.stringify(data)); cb(reply(url), 'success'); };
-  const widget = new Widget();
+  // exactly how the dashboard manager builds a widget: config in the constructor,
+  // metadata translations via setTranslations() right after
+  const widget = new Widget({});
+  widget.setTranslations(translations);
   $('body').empty().append(widget.getMarkup());
   return { widget, calls };
 }
