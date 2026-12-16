@@ -75,6 +75,9 @@ def extract():
                 for ov in root.iter('OptionValues'):
                     for child in ov:
                         add((child.text or '').strip(), path)
+            for el in root.iter('translations'):             # dashboard widget metadata
+                for child in el:
+                    add((child.text or '').strip(), path)
             if path.endswith('ACL.xml'):
                 for el in root.iter('name'):
                     add((el.text or '').strip(), path)

@@ -1,0 +1,33 @@
+<metadata>
+    <ParentalControl>
+        <filename>ParentalControl.js</filename>
+        <endpoints>
+            <endpoint>/api/parentalcontrol/service/*</endpoint>
+        </endpoints>
+        <translations>
+            <title>Parental Control</title>
+            <open>Open overview</open>
+            <openRequests>Open requests</openRequests>
+            <daemonDown>The daemon is not running.</daemonDown>
+            <loadFailed>Could not load the data.</loadFailed>
+            <approve>Approve</approve>
+            <reject>Reject</reject>
+            <group>Group</group>
+            <status>Status</status>
+            <remaining>Remaining</remaining>
+            <unlimited>unlimited</unlimited>
+            <noGroups>No groups created yet.</noGroups>
+            <kindTime>Extra time</kindTime>
+            <kindBedtime>Stay online longer</kindBedtime>
+            <minutes>%d min</minutes>
+            <active>Active</active>
+            <idle>Recently active</idle>
+            <inactive>Inactive</inactive>
+            <bedtime>Bedtime (blocked)</bedtime>
+            <exhausted>Time is up (blocked)</exhausted>
+            <manual>Blocked by a parent</manual>
+            <disabled>Disabled</disabled>
+            <iot>No internet (IoT)</iot>
+        </translations>
+    </ParentalControl>
+</metadata>

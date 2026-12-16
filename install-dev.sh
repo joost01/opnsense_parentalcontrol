@@ -7,8 +7,7 @@ chmod +x /usr/local/opnsense/scripts/OPNsense/ParentalControl/*.py \
          /usr/local/opnsense/scripts/OPNsense/ParentalControl/*.sh
 rm -f /tmp/opnsense_menu_cache.xml /tmp/opnsense_acl_cache.json
 service configd restart
-# register the log file with syslog-ng so the "Log File" page works
-configctl template reload OPNsense/Syslog >/dev/null 2>&1 || true
-configctl syslog restart >/dev/null 2>&1 || true
+# the log definition for the "Log File" page: only installed when nothing else provides it, validated first
+/bin/sh /usr/local/opnsense/scripts/OPNsense/ParentalControl/syslog_setup.sh setup || true
 /usr/local/etc/rc.configure_plugins 2>/dev/null || true
 echo "Done. Reload the web interface: Services > Parental Control."

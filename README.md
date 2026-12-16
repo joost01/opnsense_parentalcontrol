@@ -130,13 +130,33 @@ through your VPN or on your home network) and use "Add to Home Screen" in the br
 Notifications use the link from **General > Link to the overview page**. The plugin appends `#requests`
 automatically when the link has no `#` part, so tapping a notification opens the page at the open requests.
 
+## Dashboard widget
+
+The plugin adds a widget **Parental Control** to the OPNsense dashboard (Lobby: Add widget). It shows the open
+requests with **Approve** and **Reject** buttons, and every group with its status and remaining time; a group links
+to its details and the footer to the overview. It refreshes every 10 seconds, so the Lobby is also a quick way to
+approve a request from a phone. The widget uses the framework of the current dashboard (`BaseWidget`, metadata in
+`www/js/widgets/Metadata/`), talks to the same API as the Overview and needs no extra permissions.
+
+## Logging
+
+The daemon logs to syslog as `parentalcontrold`; the **Log File** page shows `/var/log/parentalcontrol/`.
+The local syslog-ng definition for that file (`syslog-local.conf`) is **not** installed blindly, because newer
+OPNsense versions or other files may already define it, and a duplicate object stops syslog-ng from starting
+(`duplicate destination definition`). `syslog_setup.sh` (run by the package, by `install-dev.sh` and as
+`configctl parentalcontrol syslogsetup`) therefore removes our definition, regenerates the configuration, installs
+ours only if nothing else defines `d_local_parentalcontrol`, validates the complete configuration with
+`syslog-ng --syntax-only` and rolls back if it is rejected. Repair by hand: `configctl parentalcontrol syslogsetup`,
+or remove `/usr/local/opnsense/service/templates/OPNsense/Syslog/local/parentalcontrol.conf` and run
+`configctl template reload OPNsense/Syslog && service syslog-ng restart`.
+
 ## Emergency stop and clean-up
 
 * **Emergency stop** (Overview page, or `configctl parentalcontrol emergency` from a shell): disables the plugin,
   releases every block and stops the daemon. Settings are kept; enable the plugin again on the Administration page.
 * **Remove items from filter backend** (Administration, General): removes everything the plugin created in the
   backend (clients, groups, rules, the Unbound file). Your own items are not touched. This also happens when you
-  disable the plugin and apply, and before the package is removed (`+PRE_DEINSTALL`).
+  disable the plugin and apply, and before the package is removed (`scripts/pre-deinstall.sh`).
 
 ## Limitations
 
@@ -168,9 +188,16 @@ This copies `src/` to `/usr/local/`. It is a development method: an OPNsense upg
 
 ## Building a package
 
-The `Makefile` is meant for the OPNsense plugins tree: clone <https://github.com/opnsense/plugins>, copy this
-directory to `security/parentalcontrol` and build with the OPNsense tooling (`make package`). Publish the
-resulting `.pkg` as a release and install it with `pkg add`.
+Packages are built by GitHub Actions (`.github/workflows/build-pkg.yml`): it checks out the OPNsense plugins tree, copies
+`src/`, `scripts/`, `Makefile` and `pkg-descr` to `net/parentalcontrol` and runs `make package` in a FreeBSD VM, for the
+OPNsense versions of the build matrix. A push to `main` or a manual run uploads the `.pkg` files as artifacts; a tag that
+starts with `v` (for example `v0.2.0`) also creates a GitHub release with the packages attached. Install a package with
+`pkg add <file>.pkg`.
+
+The package hooks are plain scripts in `scripts/`: `post-install.sh` (restarts configd and sets up the log definition),
+`pre-deinstall.sh` (stops the daemon, releases all blocks, removes what the plugin created) and `post-deinstall.sh`.
+The `Makefile` expects the plugins tree (`.include "../../Mk/plugins.mk"`), so building by hand means copying the
+directory to `net/parentalcontrol` of a clone of <https://github.com/opnsense/plugins>.
 
 ## Development
 
@@ -206,7 +233,9 @@ Makefile, pkg-descr          package definition
 src/etc/inc/plugins.inc.d/   plugin hooks (service, boot, firewall anchors, syslog)
 src/opnsense/mvc/app/        model, controllers, forms, views (Overview, Administration), menu, ACL
 src/opnsense/scripts/        daemon, backends, statistics, helper scripts, translations (lang/)
-src/opnsense/service/        configd actions, syslog-ng template for the log file
+src/opnsense/service/        configd actions
+scripts/                     package hooks (post-install, pre-deinstall, post-deinstall)
+.github/workflows/           CI (tests) and the package build
 tests/, tools/               unit tests, browser test, string extraction
 ```
 

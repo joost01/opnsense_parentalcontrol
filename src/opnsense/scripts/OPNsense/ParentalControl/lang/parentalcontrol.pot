@@ -170,7 +170,7 @@ msgstr ""
 msgid "Disable private/random MAC addresses for this network on the device, otherwise the address changes."
 msgstr ""
 
-#: src/opnsense/mvc/app/controllers/OPNsense/ParentalControl/forms/dialogDevice.xml src/opnsense/mvc/app/views/OPNsense/ParentalControl/administration.volt src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
+#: src/opnsense/mvc/app/controllers/OPNsense/ParentalControl/forms/dialogDevice.xml src/opnsense/mvc/app/views/OPNsense/ParentalControl/administration.volt src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt src/opnsense/www/js/widgets/Metadata/ParentalControl.xml
 msgid "Group"
 msgstr ""
 
@@ -446,7 +446,7 @@ msgstr ""
 msgid "Services: Parental Control"
 msgstr ""
 
-#: src/opnsense/mvc/app/models/OPNsense/ParentalControl/Menu/Menu.xml
+#: src/opnsense/mvc/app/models/OPNsense/ParentalControl/Menu/Menu.xml src/opnsense/www/js/widgets/Metadata/ParentalControl.xml
 msgid "Parental Control"
 msgstr ""
 
@@ -634,7 +634,7 @@ msgstr ""
 msgid "Lease"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/administration.volt src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/administration.volt src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt src/opnsense/www/js/widgets/Metadata/ParentalControl.xml
 msgid "Active"
 msgstr ""
 
@@ -818,31 +818,31 @@ msgstr ""
 msgid "Edit website profile"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt src/opnsense/www/js/widgets/Metadata/ParentalControl.xml
 msgid "Recently active"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt src/opnsense/www/js/widgets/Metadata/ParentalControl.xml
 msgid "Inactive"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt src/opnsense/www/js/widgets/Metadata/ParentalControl.xml
 msgid "Bedtime (blocked)"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt src/opnsense/www/js/widgets/Metadata/ParentalControl.xml
 msgid "Time is up (blocked)"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt src/opnsense/www/js/widgets/Metadata/ParentalControl.xml
 msgid "Blocked by a parent"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt src/opnsense/www/js/widgets/Metadata/ParentalControl.xml
 msgid "Disabled"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt src/opnsense/www/js/widgets/Metadata/ParentalControl.xml
 msgid "No internet (IoT)"
 msgstr ""
 
@@ -890,11 +890,11 @@ msgstr ""
 msgid "Open all day"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt src/opnsense/www/js/widgets/Metadata/ParentalControl.xml
 msgid "unlimited"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt src/opnsense/www/js/widgets/Metadata/ParentalControl.xml
 msgid "Status"
 msgstr ""
 
@@ -906,7 +906,7 @@ msgstr ""
 msgid "Budget"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt src/opnsense/www/js/widgets/Metadata/ParentalControl.xml
 msgid "Remaining"
 msgstr ""
 
@@ -914,7 +914,7 @@ msgstr ""
 msgid "Actions"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt src/opnsense/www/js/widgets/Metadata/ParentalControl.xml
 msgid "No groups created yet."
 msgstr ""
 
@@ -926,11 +926,11 @@ msgstr ""
 msgid "Extend bedtime by %d minutes"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt src/opnsense/www/js/widgets/Metadata/ParentalControl.xml
 msgid "Extra time"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt src/opnsense/www/js/widgets/Metadata/ParentalControl.xml
 msgid "Stay online longer"
 msgstr ""
 
@@ -986,11 +986,11 @@ msgstr ""
 msgid "Expired"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt src/opnsense/www/js/widgets/Metadata/ParentalControl.xml
 msgid "Approve"
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt src/opnsense/www/js/widgets/Metadata/ParentalControl.xml
 msgid "Reject"
 msgstr ""
 
@@ -998,7 +998,7 @@ msgstr ""
 msgid "No requests."
 msgstr ""
 
-#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt
+#: src/opnsense/mvc/app/views/OPNsense/ParentalControl/overview.volt src/opnsense/www/js/widgets/Metadata/ParentalControl.xml
 msgid "%d min"
 msgstr ""
 
@@ -1416,4 +1416,20 @@ msgstr ""
 
 #: src/opnsense/scripts/OPNsense/ParentalControl/pc_web.py
 msgid "%d minutes"
+msgstr ""
+
+#: src/opnsense/www/js/widgets/Metadata/ParentalControl.xml
+msgid "Open overview"
+msgstr ""
+
+#: src/opnsense/www/js/widgets/Metadata/ParentalControl.xml
+msgid "Open requests"
+msgstr ""
+
+#: src/opnsense/www/js/widgets/Metadata/ParentalControl.xml
+msgid "The daemon is not running."
+msgstr ""
+
+#: src/opnsense/www/js/widgets/Metadata/ParentalControl.xml
+msgid "Could not load the data."
 msgstr ""

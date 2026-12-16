@@ -3,7 +3,7 @@
   "private": true,
   "description": "Browser-level test (jsdom) for the plugin page",
   "scripts": {
-    "test": "node run.js"
+    "test": "node run.js && node widget.mjs"
   },
   "devDependencies": {
     "jquery": "^3.7.1",

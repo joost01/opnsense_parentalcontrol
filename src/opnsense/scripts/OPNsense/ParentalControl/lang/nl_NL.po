@@ -1064,3 +1064,15 @@ msgstr "Vandaag gebruikt door <b>%s</b>: %s van %s."
 
 msgid "%d minutes"
 msgstr "%d minuten"
+
+msgid "Open overview"
+msgstr "Overzicht openen"
+
+msgid "Open requests"
+msgstr "Openstaande verzoeken"
+
+msgid "The daemon is not running."
+msgstr "De daemon draait niet."
+
+msgid "Could not load the data."
+msgstr "De gegevens konden niet worden geladen."

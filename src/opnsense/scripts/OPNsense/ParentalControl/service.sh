@@ -55,6 +55,7 @@ uninstall)
     # used before the package is removed: stop, release, and remove what we created elsewhere
     "$0" emergency
     /usr/local/bin/python3 "$CLEANUP" >/dev/null 2>&1
+    /bin/sh /usr/local/opnsense/scripts/OPNsense/ParentalControl/syslog_setup.sh remove >/dev/null 2>&1
     if [ -f "$UNBOUND_FILE" ]; then
         rm -f "$UNBOUND_FILE"
         /usr/local/sbin/configctl unbound restart >/dev/null 2>&1
