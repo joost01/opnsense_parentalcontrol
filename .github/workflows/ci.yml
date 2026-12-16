@@ -38,3 +38,4 @@ jobs:
           sh -n src/opnsense/scripts/OPNsense/ParentalControl/service.sh
           sh -n src/opnsense/scripts/OPNsense/ParentalControl/syslog_setup.sh
           sh -n install-dev.sh
+          sh -n uninstall-dev.sh
