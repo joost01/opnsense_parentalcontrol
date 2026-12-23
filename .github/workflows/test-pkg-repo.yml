@@ -42,6 +42,7 @@ jobs:
               comment: "test package for the parental control repository mechanism",
               maintainer: "test@example.com",
               www: "https://github.com/joost01/opnsense_parentalcontrol",
+              prefix: "/usr/local",
               desc: "Test package for the parental control repository mechanism."
             }
             EOF
