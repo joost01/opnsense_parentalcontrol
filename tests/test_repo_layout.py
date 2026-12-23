@@ -71,6 +71,10 @@ class BuildWorkflowTests(unittest.TestCase):
         self.assertEqual(set(data['jobs']), {'build', 'release', 'repo'})
         matrix = data['jobs']['build']['strategy']['matrix']['include']
         self.assertTrue(all({'opnsense_version', 'freebsd_release', 'plugins_branch'} <= set(m) for m in matrix))
+        for m in matrix:
+            # the plugins master branch ships Mk/devel.mk, which forces the
+            # -devel package suffix; only stable branches build plain packages
+            self.assertTrue(m['plugins_branch'].startswith('stable/'), m['plugins_branch'])
         self.assertEqual(data['jobs']['release']['needs'], 'build')
         self.assertEqual(data['jobs']['repo']['needs'], 'build')
         self.assertIn('tags', data[True]['push'] if True in data else data['on']['push'])    # 'on' parses as True in YAML 1.1

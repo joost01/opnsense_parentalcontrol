@@ -19,7 +19,7 @@ jobs:
         include:
           - opnsense_version: "26.7"
             freebsd_release: "15.1"
-            plugins_branch: "master"
+            plugins_branch: "stable/26.7"
           - opnsense_version: "26.1"
             freebsd_release: "14.3"
             plugins_branch: "stable/26.1"
