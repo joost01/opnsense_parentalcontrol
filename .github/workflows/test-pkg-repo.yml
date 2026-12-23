@@ -1,0 +1,84 @@
+name: Test package repository mechanism
+
+# Eénmalige/meerdere keers test van het volledige repository-mechanisme in een FreeBSD VM:
+# pakket bouwen, catalogus ondertekenen, clientconfiguratie (zoals het package die meelevert),
+# pkg update + install, en weigeren van een onjuiste sleutel.
+
+on: workflow_dispatch
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        freebsd_release: ["14.3", "15.1"]
+
+    name: Test op FreeBSD ${{ matrix.freebsd_release }}
+    steps:
+      - name: Runendetest in FreeBSD VM
+        uses: vmactions/freebsd-vm@v1
+        with:
+          release: ${{ matrix.freebsd_release }}
+          usesh: true
+          run: |
+            set -eu
+
+            # 1. Sleutelpaar, rsa zoals in productie
+            if ! command -v openssl >/dev/null 2>&1; then
+              pkg install -y openssl
+            fi
+            openssl genrsa -out /tmp/repo.key 2048 2>/dev/null
+            openssl rsa -in /tmp/repo.key -pubout -out /tmp/repo.pub 2>/dev/null
+
+            # 2. Dummy-pakket bouwen
+            mkdir -p /tmp/meta /tmp/root/usr/local/share/doc
+            cat > /tmp/meta/+MANIFEST <<'EOF'
+            {
+              name: "pcrepo-test",
+              version: "1.0",
+              origin: "local/pcrepo-test",
+              comment: "test package for the parental control repository mechanism",
+              maintainer: "test@example.com"
+            }
+            EOF
+            echo "hello" > /tmp/root/usr/local/share/doc/pcrepo-test.txt
+            pkg create -m /tmp/meta -r /tmp/root -o /tmp/out
+
+            # 3. Ondertekende catalogus bouwen, zoals de build-pipeline doet
+            mkdir -p /tmp/repo/packages
+            cp /tmp/out/*.pkg /tmp/repo/packages/
+            pkg repo /tmp/repo "rsa:/tmp/repo.key"
+
+            # 4. Clientconfiguratie, precies zoals het package die meelevert
+            mkdir -p /usr/local/etc/pkg/repos /usr/local/etc/pkg/keys
+            cp /tmp/repo.pub /usr/local/etc/pkg/keys/pcrepo-test.pub
+            cat > /usr/local/etc/pkg/repos/pcrepo-test.conf <<'EOF'
+            pcrepo-test: {
+              url: "file:///tmp/repo",
+              enabled: yes,
+              signature_type: "pubkey",
+              pubkey: "/usr/local/etc/pkg/keys/pcrepo-test.pub",
+            }
+            EOF
+
+            # 5. Updaten, installeren en verifiëren
+            pkg update -f
+            pkg install -y pcrepo-test
+            test -f /usr/local/share/doc/pcrepo-test.txt
+            [ "$(pkg query %v pcrepo-test)" = "1.0" ]
+            echo "OK: installatie uit de ondertekende repository werkt"
+
+            # 6. Negatief: een onjuiste public key moet worden geweigerd
+            openssl genrsa -out /tmp/other.key 2048 2>/dev/null
+            openssl rsa -in /tmp/other.key -pubout -out /usr/local/etc/pkg/keys/pcrepo-test.pub 2>/dev/null
+            set +e
+            OUT=$(pkg update -f -r pcrepo-test 2>&1)
+            RC=$?
+            set -e
+            if [ "$RC" -ne 0 ] || printf '%s' "$OUT" | grep -qi 'signature'; then
+              echo "OK: onjuiste sleutel geweigerd (rc=$RC)"
+            else
+              echo "FAIL: onjuiste sleutel is geaccepteerd"
+              exit 1
+            fi

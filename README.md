@@ -211,13 +211,47 @@ This copies `src/` to `/usr/local/`. It is a development method: an OPNsense upg
 Packages are built by GitHub Actions (`.github/workflows/build-pkg.yml`): it checks out the OPNsense plugins tree, copies
 `src/`, `scripts/`, `Makefile` and `pkg-descr` to `net/parentalcontrol` and runs `make package` in a FreeBSD VM, for the
 OPNsense versions of the build matrix. A push to `main` or a manual run uploads the `.pkg` files as artifacts; a tag that
-starts with `v` (for example `v0.2.0`) also creates a GitHub release with the packages attached. Install a package with
-`pkg add <file>.pkg`.
+starts with `v` (for example `v0.4.0`) also creates a GitHub release with the packages attached and publishes them to a
+pkg repository on GitHub Pages (<https://joost01.github.io/opnsense_parentalcontrol/>, one directory per FreeBSD ABI).
+The repository catalogue is generated inside the same VM that built the package and is signed with an RSA key: the private
+key lives in the CI secret `PC_REPO_SIGNING_KEY` (backup: `~/.config/opnsense-pc-repo/signing.key`), the public key is
+committed and ships with the package.
 
 The package hooks are plain scripts in `scripts/`: `post-install.sh` (restarts configd and sets up the log definition),
 `pre-deinstall.sh` (stops the daemon, releases all blocks, removes what the plugin created) and `post-deinstall.sh`.
 The `Makefile` expects the plugins tree (`.include "../../Mk/plugins.mk"`), so building by hand means copying the
 directory to `net/parentalcontrol` of a clone of <https://github.com/opnsense/plugins>.
+
+## Install and update through the OPNsense GUI
+
+The plugin registers its own package repository: the package installs
+`/usr/local/etc/pkg/repos/ParentalControl.conf` together with the public key used to verify the repository catalogue.
+OPNsense then offers the plugin under **System > Firmware > Plugins** and includes it in the update checks.
+
+### One-time setup
+
+On a machine where the plugin was not installed from the repository yet — or when coming from the older
+`os-parentalcontrol-devel` package — run as root in the OPNsense shell (console option 8, or SSH):
+
+```sh
+mkdir -p /usr/local/etc/pkg/keys
+fetch -o /usr/local/etc/pkg/repos/ParentalControl.conf \
+  https://joost01.github.io/opnsense_parentalcontrol/ParentalControl.conf
+fetch -o /usr/local/etc/pkg/keys/parentalcontrol.pub \
+  https://joost01.github.io/opnsense_parentalcontrol/parentalcontrol.pub
+pkg update -f
+```
+
+If the old development package is still installed, move to the new name (plugin configuration and device state are kept):
+
+```sh
+pkg delete -y os-parentalcontrol-devel
+pkg install -y os-parentalcontrol
+```
+
+From then on everything happens in the GUI: **System > Firmware > Plugins** (install/remove, with the repository shown
+as "ParentalControl") and **Check for updates** (upgrades). A major firmware upgrade can drop the repository
+registration; if the plugin no longer shows updates, run the two `fetch` commands above again.
 
 ## Development
 
@@ -251,6 +285,7 @@ not prove that pf accepts the rules on a real OPNsense: always test on a VM. Git
 ```
 Makefile, pkg-descr          package definition
 src/etc/inc/plugins.inc.d/   plugin hooks (service, boot, firewall anchors, syslog)
+src/etc/pkg/                 pkg repository registration (conf + verification key)
 src/opnsense/mvc/app/        model, controllers, forms, views (Overview, Administration), menu, ACL
 src/opnsense/scripts/        daemon, backends, statistics, helper scripts, translations (lang/)
 src/opnsense/service/        configd actions
