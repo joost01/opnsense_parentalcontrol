@@ -102,6 +102,7 @@ jobs:
             OUT=$(pkg update -f -r pcrepo-test 2>&1)
             RC=$?
             set -e
+            echo "$OUT"
             if [ "$RC" -ne 0 ] || printf '%s' "$OUT" | grep -qi 'signature'; then
               echo "OK: onjuiste sleutel geweigerd (rc=$RC)"
             else
