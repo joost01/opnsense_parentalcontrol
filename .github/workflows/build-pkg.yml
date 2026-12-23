@@ -89,6 +89,9 @@ jobs:
             else
               pkg repo "${REPO_DIR}"
             fi
+            # Bestandsnamen met een dubbele punt (FreeBSD:14:amd64) zijn geen
+            # geldig artifact-pad; daarom als tar-pakket verpakken.
+            tar czf "${GITHUB_WORKSPACE}/catalogue-${{ matrix.opnsense_version }}.tar.gz" -C "${GITHUB_WORKSPACE}/repo" .
 
       - name: Upload gebouwde .pkg als Artifact
         uses: actions/upload-artifact@v4
@@ -100,7 +103,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: repo-${{ matrix.opnsense_version }}
-          path: repo/
+          path: catalogue-${{ matrix.opnsense_version }}.tar.gz
 
       - name: Verwijder de repository-ondertekensleutel
         if: always()
@@ -147,7 +150,7 @@ jobs:
           set -eu
           mkdir -p publish
           for d in artifacts/repo-*/; do
-            cp -R "${d}"FreeBSD:* publish/
+            tar xzf "${d}"catalogue-*.tar.gz -C publish/
           done
           cp plugin-src/src/etc/pkg/repos/ParentalControl.conf publish/
           cp plugin-src/src/etc/pkg/keys/parentalcontrol.pub publish/

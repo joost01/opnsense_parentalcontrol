@@ -23,6 +23,7 @@ jobs:
           usesh: true
           run: |
             set -eu
+            pkg --version
 
             # 1. Sleutelpaar, rsa zoals in productie
             if ! command -v openssl >/dev/null 2>&1; then
@@ -39,7 +40,8 @@ jobs:
               version: "1.0",
               origin: "local/pcrepo-test",
               comment: "test package for the parental control repository mechanism",
-              maintainer: "test@example.com"
+              maintainer: "test@example.com",
+              www: "https://github.com/joost01/opnsense_parentalcontrol"
             }
             EOF
             echo "hello" > /tmp/root/usr/local/share/doc/pcrepo-test.txt
@@ -49,6 +51,7 @@ jobs:
             mkdir -p /tmp/repo/packages
             cp /tmp/out/*.pkg /tmp/repo/packages/
             pkg repo /tmp/repo "rsa:/tmp/repo.key"
+            ls -laR /tmp/repo
 
             # 4. Clientconfiguratie, precies zoals het package die meelevert
             mkdir -p /usr/local/etc/pkg/repos /usr/local/etc/pkg/keys
