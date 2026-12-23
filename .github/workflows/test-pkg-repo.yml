@@ -67,6 +67,17 @@ jobs:
             }
             EOF
 
+            # 4b. Isoleer de test van de basis-repo's van de VM (die hebben
+            #     niets met deze test te maken en pendels tussen images)
+            mkdir -p /tmp/repos-backup
+            for f in /etc/pkg/*.conf /usr/local/etc/pkg/repos/*.conf; do
+              [ -e "$f" ] || continue
+              case "$f" in
+                *pcrepo-test.conf) continue ;;
+              esac
+              mv "$f" /tmp/repos-backup/
+            done
+
             # 5. Updaten, installeren en verifiëren
             pkg update -f
             pkg install -y pcrepo-test
