@@ -3,8 +3,26 @@
 Parental control for OPNsense: device groups, bedtime schedules, daily time budgets, requests for extra
 time, DNS enforcement and website profiles with SafeSearch.
 
-> **Status: early development version.** Not yet tested on every OPNsense version. Try it on a test machine
-> (VM) first. Blocking features can lock devices out of the network.
+> **Status: community plugin, under active development.** Packages target OPNsense 26.1 and 26.7
+> (FreeBSD 14.3 / 15.1) and are tested on the author's OPNsense VM. Try it on a test machine (VM) first:
+> blocking features can lock devices out of the network. Issues and pull requests are welcome.
+
+## Quick install
+
+Add the plugin's signed package repository once (OPNsense shell — console option 8 — or SSH):
+
+```sh
+mkdir -p /usr/local/etc/pkg/keys
+fetch -o /usr/local/etc/pkg/repos/ParentalControl.conf \
+  https://joost01.github.io/opnsense_parentalcontrol/ParentalControl.conf
+fetch -o /usr/local/etc/pkg/keys/parentalcontrol.pub \
+  https://joost01.github.io/opnsense_parentalcontrol/parentalcontrol.pub
+pkg update -f
+```
+
+Then install **os-parentalcontrol** under **System > Firmware > Plugins**; updates arrive through the
+normal OPNsense update check. Migration from the older `os-parentalcontrol-devel` package and details:
+[Install and update through the OPNsense GUI](#install-and-update-through-the-opnsense-gui).
 
 ## Features
 
