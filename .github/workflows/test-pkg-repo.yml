@@ -32,8 +32,10 @@ jobs:
             openssl genrsa -out /tmp/repo.key 2048 2>/dev/null
             openssl rsa -in /tmp/repo.key -pubout -out /tmp/repo.pub 2>/dev/null
 
-            # 2. Dummy-pakket bouwen
-            mkdir -p /tmp/meta /tmp/root/usr/local/share/doc
+            # 2. Dummy-pakket bouwen. Let op: paden in het pakket zijn
+            #    relatief ten opzichte van -r rootdir en krijgen bij
+            #    installatie de prefix (/usr/local) voorgeschoven.
+            mkdir -p /tmp/meta /tmp/root/share/doc
             cat > /tmp/meta/+MANIFEST <<'EOF'
             {
               name: "pcrepo-test",
@@ -46,7 +48,7 @@ jobs:
               desc: "Test package for the parental control repository mechanism."
             }
             EOF
-            echo "hello" > /tmp/root/usr/local/share/doc/pcrepo-test.txt
+            echo "hello" > /tmp/root/share/doc/pcrepo-test.txt
             pkg create -m /tmp/meta -r /tmp/root -o /tmp/out
 
             # 3. Ondertekende catalogus bouwen, zoals de build-pipeline doet
@@ -80,7 +82,13 @@ jobs:
 
             # 5. Updaten, installeren en verifiëren
             pkg update -f
+            set +e
             pkg install -y pcrepo-test
+            IRC=$?
+            set -e
+            echo "install rc=$IRC"
+            [ "$IRC" -eq 0 ] || exit 1
+            find /usr/local -name 'pcrepo-test.txt' 2>/dev/null || true
             test -f /usr/local/share/doc/pcrepo-test.txt
             [ "$(pkg query %v pcrepo-test)" = "1.0" ]
             echo "OK: installatie uit de ondertekende repository werkt"
