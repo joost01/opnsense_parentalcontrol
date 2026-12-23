@@ -41,7 +41,8 @@ jobs:
               origin: "local/pcrepo-test",
               comment: "test package for the parental control repository mechanism",
               maintainer: "test@example.com",
-              www: "https://github.com/joost01/opnsense_parentalcontrol"
+              www: "https://github.com/joost01/opnsense_parentalcontrol",
+              desc: "Test package for the parental control repository mechanism."
             }
             EOF
             echo "hello" > /tmp/root/usr/local/share/doc/pcrepo-test.txt
